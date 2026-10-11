@@ -112,14 +112,9 @@ add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "2dxtra" PREFIX "")
 
-file(GLOB OFFSETS src/2dxtra/offsets/*.cc)
-
-foreach (OFFSET_PATH ${OFFSETS})
-    message(STATUS "Including version support file: ${OFFSET_PATH}...")
-
-    file(READ "${OFFSET_PATH}" CONTENT)
-    set(ALL_OFFSETS "${ALL_OFFSETS}\n${CONTENT}")
-endforeach ()
+set(OFFSET_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/2dxtra/offsets/2026091600-012.cc")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OFFSET_PATH}")
+file(READ "${OFFSET_PATH}" IIDX34_OFFSETS)
 
 configure_file(src/2dxtra/meta.h.in macros/meta.h @ONLY)
 configure_file(src/2dxtra/offsets.h.in macros/offsets.h @ONLY)

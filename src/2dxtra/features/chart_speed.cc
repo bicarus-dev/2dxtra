@@ -140,10 +140,7 @@ namespace iidxtra::chart_speed
 
 		auto scaled = 0;
 
-		// Scale event timings by 1 / rate, mirroring the native chart scaling
-		// (ApplyRateModToChart @ 0x14017D980) exactly: float32 division, +0.4f,
-		// truncate. Verified against bm2dx-2026080500.exe dumps: 0 mismatches
-		// across 25 runs / 98102 events with the equivalent ratio arithmetic.
+		// Scale event timings by 1 / rate: float32 division, +0.4f, then truncate.
 		//
 		// The native also scales the note value with the same formula for
 		// visible notes (type 0/1): a nonzero value is the hold length of a
@@ -388,7 +385,7 @@ namespace iidxtra::chart_speed
 
 			// Time-stretch the wave to the chart speed, optionally shifting its
 			// pitch by the same multiplier.
-			// Keep the native bm2dx-2026080500.exe processing pattern (stretcher
+			// Keep the native processing pattern (stretcher
 			// factory sub_140355E40 + drive loop sub_140356980):
 			//   - ctor options = OptionProcessRealTime (1); NO study pass
 			//   - setMaxProcessSize(1024); 1024-frame process chunks, final on last

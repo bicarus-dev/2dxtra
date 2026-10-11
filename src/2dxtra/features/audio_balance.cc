@@ -129,7 +129,7 @@ namespace iidxtra::audio_balance
     static auto playback_category(const SafetyHookContext& ctx) -> category
     {
         const auto* stack = reinterpret_cast<const std::uintptr_t*>(ctx.rsp);
-        // 010/012: the ordinary play wrapper pushes RBX and reserves 0x20 bytes.
+        // The ordinary play wrapper pushes RBX and reserves 0x20 bytes.
         // Only inspect its caller/queue registers after identifying that wrapper.
         if (stack[0] != reinterpret_cast<std::uintptr_t>(bm2dx::addr->AUDIO_PLAY_RETURN) ||
             stack[6] != reinterpret_cast<std::uintptr_t>(bm2dx::addr->AUDIO_QUEUE_PLAY_RETURN))
@@ -206,7 +206,7 @@ namespace iidxtra::audio_balance
         }
         if (percent == 100)
             return;
-        // 010/012: R14 is VoiceImpl's secondary interface (+8); XMM8 is native gain * fade.
+        // R14 is VoiceImpl's secondary interface (+8); XMM8 is native gain * fade.
         // Change only this temporary, before native pan/group/connection mixing.
         const auto native_gain = *reinterpret_cast<const float*>(ctx.r14 + 0x68);
         const auto multiplier = percent / 100.0f;

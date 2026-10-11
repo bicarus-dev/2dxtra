@@ -113,7 +113,7 @@ namespace iidxtra::mselect_genre_hook
 				should_render_genre_texture = false;
 		}
 
-		// the game renders genre as UTF-16 in this version; widen our ASCII text
+		// IIDX34 renders genre as UTF-16; widen our ASCII text.
 		genre_wide.assign(genre_string.begin(), genre_string.end());
 
 		// Call the original, which will (or will not) in turn call our custom genre renderer.

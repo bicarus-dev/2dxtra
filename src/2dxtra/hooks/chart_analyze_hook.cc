@@ -44,11 +44,10 @@ namespace iidxtra::chart_analyze_hook
 
         std::atomic_bool g_needs_build = false;
 
-        // Boot debug text renderer (sub_1805E0250): (size, x, y, style, text).
+        // Boot debug text renderer: (size, x, y, style, text).
         auto init_text_render_detour(int a1, int x, int y, void* style, const char* text) -> void
         {
-            // Replace only the actual "Initialize Game" slot (sub_180958020
-            // renders it at (60, 80)); other boot texts must be left alone.
+            // Replace only the actual "Initialize Game" slot; leave other boot text alone.
             if (g_needs_build && text && std::string_view { text }.starts_with("Initialize Game"))
                 text = "Building chart sets - this may take a few minutes...";
             return g_init_text_hook.call<void>(a1, x, y, style, text);

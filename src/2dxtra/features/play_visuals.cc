@@ -364,8 +364,7 @@ namespace iidxtra::play_visuals
                 log::print("[Visuals] Failed to install BGA brightness hook");
         }
 
-        // Unsupported profiles leave these optional addresses null, keeping the
-        // complete subscreen feature unavailable rather than installing partial behavior.
+        // Require the complete address set and shared hooks before enabling the feature.
         const auto& addresses = *bm2dx::addr;
         if (!draw_hook_available || !bga_hook_available ||
             !addresses.GET_GAME_MODE_FN ||

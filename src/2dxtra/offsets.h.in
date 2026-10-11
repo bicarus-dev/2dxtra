@@ -2,7 +2,6 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 #include <windows.h>
 
 struct offsets
@@ -25,7 +24,6 @@ struct offsets
     std::uint8_t* MSELECT_GENRE_C;          // renders the hovered entry's genre and title
     std::uint8_t* MSELECT_GENRE_B;          // `cmp music_entry::texture_genre, 0` inside the above
     std::uint8_t* MSELECT_GENRE_A;          // call inside the above that draws the genre text
-    std::uint8_t* MSELECT_GENRE_TEXT_FN;    // the wide/UTF-16 text renderer it calls
     std::uint8_t* INIT_TEXT_RENDER_FN;      // boot debug text renderer ("Initialize Game")
     std::uint8_t* BOOT_MODEL_TEXT_CALL;     // call that draws the boot model string
     std::uint8_t* TITLE_MODEL_TEXT_CALL;    // call that draws the title-screen model string
@@ -70,7 +68,6 @@ struct offsets
     std::uint8_t* FAIL_DURATION_JMP;        // branch checking whether that animation is done
     std::uint8_t* WNDPROC_FN;               // "PropClassWindowProc" for the game window
     std::uint8_t* TIMING_HOOK_FN;           // last chance to change the judge windows before play
-           // last chance to change the judge windows before play
     std::uint8_t* ATTRACT_SELECT_FN;        // picks the next attract demo chart
     std::uint8_t* IS_SEPARATE_SCRATCH_FN;   // whether separate FAST/SLOW for scratch option is enabled
     std::uint8_t* SPRITE_DRAW_FN;           // creates a named sprite at its native position and layer
@@ -105,7 +102,7 @@ struct offsets
     std::uint8_t* RANDOM_SEQUENCE_DRAW_FN;  // identifies display-only ticket reads
     std::uint8_t* RANDOM_TICKET_DATA_FN;    // RandomLane::CRandomLaneTicketGameData getter
 
-    // Optional concentration movie support, including camera-only layouts.
+    // Concentration movie support, including camera-only layouts.
     std::uint8_t* SUB_MOVIE_INIT_RETURN = nullptr; // creates the demo movie layer
     std::uint8_t* BGA_INIT_FN = nullptr;            // initializes chart-specific BGA effects; R8B enables them
     std::uint8_t* MOVIE_ENABLED_RETURN = nullptr;   // layout's video-enable result before the song movie loader
@@ -164,7 +161,7 @@ struct offsets
     std::uint8_t* DEAD_STATE;             // bm2dx::dead_state_t
     std::uint8_t* SUB_MOVIE_CLIP;         // pointer slot for the per-song native movie layer
 
-    // Optional SP layout support; profiles without these tables leave the feature unavailable.
+    // SP layout tables are not fully mapped for IIDX 34; scratch-side flip remains unavailable.
     std::uint8_t* PLAY_COVER_POS;        // SUDDEN/HIDDEN/LIFT positions
     std::uint8_t* PLAY_NOTE_POS;         // notes and scratches positions
     std::uint8_t* PLAY_BEAM_POS;         // key beam positions
@@ -190,27 +187,15 @@ struct offsets
 
 auto inline resolve_offsets(std::uint8_t* base) -> std::optional<offsets>
 {
-    auto versions = std::vector<offsets> {};
-
-    // populated at build-time from src/2dxtra/offsets/*.cc
-    @ALL_OFFSETS@
+    @IIDX34_OFFSETS@
 
     auto const dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
     auto const nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
 
-    for (auto&& version: versions)
-    {
-        if (nt->OptionalHeader.SizeOfCode != version.DLL_CODE_SIZE)
-            continue;
-
-        if (nt->OptionalHeader.AddressOfEntryPoint != version.DLL_ENTRYPOINT)
-            continue;
-
-        if (nt->OptionalHeader.SizeOfImage != version.DLL_IMAGE_SIZE)
-            continue;
-
+    if (nt->OptionalHeader.SizeOfCode == version.DLL_CODE_SIZE &&
+        nt->OptionalHeader.AddressOfEntryPoint == version.DLL_ENTRYPOINT &&
+        nt->OptionalHeader.SizeOfImage == version.DLL_IMAGE_SIZE)
         return version;
-    }
 
     return std::nullopt;
 }

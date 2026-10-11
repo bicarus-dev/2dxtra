@@ -279,7 +279,7 @@ namespace iidxtra::custom_audio
 
     static auto name(unsigned sample) -> std::string_view
     {
-        // Native system-sound records are 648 bytes in both supported builds.
+        // Native system-sound records are 648 bytes.
         return *reinterpret_cast<const char* const*>(bm2dx::addr->CUSTOM_AUDIO_NAMES + 648ull * sample);
     }
 
@@ -442,7 +442,7 @@ namespace iidxtra::custom_audio
 
     static auto skip_playback(SafetyHookContext& ctx) -> void
     {
-        // Both profiles have the same 13-byte native lookup/restart sequence.
+        // Skip the 13-byte native lookup/restart sequence.
         ctx.rip = reinterpret_cast<std::uintptr_t>(bm2dx::addr->CUSTOM_AUDIO_START) + 13;
     }
 
@@ -577,7 +577,7 @@ namespace iidxtra::custom_audio
         }
         audio_directory = std::filesystem::path(module_path.data()).parent_path().parent_path() / L"2dxtra_custom";
         scan();
-        // AVS 2.17.4/2.17.6 exports used by both supported game builds.
+        // AVS exports required by the IIDX34 custom-audio mount path.
         const auto avs = GetModuleHandleW(L"avs2-core.dll");
         if (!avs)
         {
@@ -589,7 +589,7 @@ namespace iidxtra::custom_audio
         fs_unmount = reinterpret_cast<decltype(fs_unmount)>(GetProcAddress(avs, "XCgsqzn000004c"));
         if (!fs_mount || !fs_unmount)
         {
-            scan_error = "Custom audio requires the AVS mount API for supported IIDX 33 builds";
+            scan_error = "Custom audio requires the AVS mount API";
             log::print("[Custom Audio] {}", scan_error);
             return;
         }
