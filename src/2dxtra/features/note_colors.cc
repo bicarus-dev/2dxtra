@@ -441,7 +441,7 @@ namespace iidxtra::note_colors
     {
         const auto& a = *bm2dx::addr;
         if (!a.NOTE_DRAW_FN || !a.NOTE_BATCHES || !a.NOTE_SPRITE_CREATED ||
-            !a.NOTE_BATCH_DRAW || !a.BM2D_RENDERER)
+            !a.NOTE_BATCH_DRAW || !a.HLS_SHADER_SOURCE)
         {
             report("Note coloring is unavailable for this game build.");
             return;

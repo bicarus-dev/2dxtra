@@ -24,4 +24,5 @@ namespace iidxtra::color_filter
     auto begin_color_filter(IDirect3DDevice9* device, const parameters* color) -> void;
     auto end_color_filter(IDirect3DDevice9* device, const parameters* color) -> void;
     auto apply(void* sprite, const parameters* color) -> void;
+    auto shutdown() -> void;
 }

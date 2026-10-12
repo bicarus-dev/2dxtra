@@ -27,7 +27,7 @@ namespace iidxtra::gauge
             std::byte unused_44[8];
             int special;
             int starting_percent;
-            std::byte tail[0x60];
+            std::byte tail[0x68];
         };
         struct native_options
         {
@@ -39,7 +39,7 @@ namespace iidxtra::gauge
             int value;
             int delta_magnitudes[4];
         };
-        static_assert(sizeof(option_block) == 0xB4);
+        static_assert(sizeof(option_block) == 0xBC);
         static_assert(offsetof(option_block, normal_gauge) == 0x40);
         static_assert(offsetof(option_block, special) == 0x4C);
         static_assert(offsetof(option_block, starting_percent) == 0x50);
@@ -691,7 +691,7 @@ namespace iidxtra::gauge
             !bm2dx::addr->GAUGE_JUDGMENT || !bm2dx::addr->GAUGE_TICK ||
             !bm2dx::addr->GAUGE_APPLY_DELTA || !bm2dx::addr->GAUGE_TICK_MS ||
             !bm2dx::addr->GAUGE_VALUES || !bm2dx::addr->GAUGE_SPECIAL_STATE ||
-            !bm2dx::addr->GAUGE_ARTWORK || !bm2dx::addr->BM2D_RENDERER ||
+            !bm2dx::addr->GAUGE_ARTWORK || !bm2dx::addr->HLS_SHADER_SOURCE ||
             !bm2dx::addr->GAUGE_RESULT_CLEAR || !bm2dx::addr->GAUGE_DELTA_MAGNITUDE)
         {
             report("Special gauges are unavailable for this game build.");

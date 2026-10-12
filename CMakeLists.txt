@@ -129,7 +129,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     IMGUI_IMPL_WIN32_DISABLE_GAMEPAD
 )
 
-target_link_libraries(${PROJECT_NAME} safetyhook::safetyhook minhook::minhook fmt::fmt imgui::imgui unofficial::sqlite3::sqlite3 zstd::libzstd dwmapi ${RUBBERBAND_LIBRARY} ${SAMPLERATE_LIBRARY})
+target_link_libraries(${PROJECT_NAME} safetyhook::safetyhook minhook::minhook fmt::fmt imgui::imgui unofficial::sqlite3::sqlite3 zstd::libzstd dwmapi d3dcompiler ${RUBBERBAND_LIBRARY} ${SAMPLERATE_LIBRARY})
 
 target_include_directories(${PROJECT_NAME} PUBLIC
     ${CMAKE_CURRENT_BINARY_DIR}/macros

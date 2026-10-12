@@ -36,6 +36,7 @@
 #include "features/autoretry.h"
 #include "features/chart_speed.h"
 #include "features/play_visuals.h"
+#include "features/color_filter.h"
 #include "features/scratch_flip.h"
 #include "features/hi_speed_reset.h"
 
@@ -120,6 +121,7 @@ namespace iidxtra
         gauge::shutdown();
         gauge_percent::shutdown();
         note_colors::shutdown();
+        color_filter::shutdown();
         key_release::shutdown();
         long_note::shutdown();
 		score_set::uninit();

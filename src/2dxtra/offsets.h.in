@@ -133,7 +133,7 @@ struct offsets
     std::uint8_t* ELEMENT_SIZE_FN;          // named frame child dimensions (width, height)
     std::uint8_t* GAUGE_SPECIAL_STATE = nullptr; // two native shared gauge-info entries (16 bytes each)
     std::uint8_t* GAUGE_ARTWORK = nullptr; // artwork-selection mid-hook: ESI = player, EBP/R15 = renderer-local style
-    std::uint8_t* BM2D_RENDERER = nullptr; // BM2D renderer getter; native HLS shader pointer at +98464
+    std::uint8_t* HLS_SHADER_SOURCE = nullptr; // NUL-terminated native HLS pixel shader source
     std::uint8_t* GAUGE_RESULT_CLEAR = nullptr; // result/submission clear type (player); 0 = NO PLAY, 7 = FULL COMBO
     std::uint8_t* GAUGE_DELTA_MAGNITUDE = nullptr; // calculates one native delta magnitude (player, kind, note count)
 

@@ -121,7 +121,7 @@ auto const version = offsets {
     .ELEMENT_SIZE_FN          = base + 0x032b3a0,
     .GAUGE_SPECIAL_STATE      = base + 0xbbb6688,
     .GAUGE_ARTWORK            = base + 0x08217b6,
-    .BM2D_RENDERER            = base + 0x0337270,
+    .HLS_SHADER_SOURCE        = base + 0x0d53540,
     .GAUGE_RESULT_CLEAR       = base + 0x084c6e0,
     .GAUGE_DELTA_MAGNITUDE    = base + 0x088e390,
 
