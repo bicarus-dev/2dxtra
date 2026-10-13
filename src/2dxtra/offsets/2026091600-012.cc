@@ -108,6 +108,8 @@ auto const version = offsets {
     .SUBSCREEN_UI_SHOW_FN     = base + 0x08dfce0,
     .BGA_UPDATE_FN            = base + 0x0816d60,
     .PLAY_ELEMENT_FIND        = base + 0x032d1a0,
+    .COVER_POSITION_FN        = base + 0x08297d0,
+    .GET_SUDDEN_POSITION      = base + 0x07b7650,
 
     .GAUGE_RESET              = base + 0x088f420,
     .GAUGE_DELTA_SETUP        = base + 0x088ff50,
@@ -146,6 +148,7 @@ auto const version = offsets {
     .PLAY_SESSION             = base + 0xb3dda30,
     .DEAD_STATE               = base + 0xb3dd5e0,
     .SUB_MOVIE_CLIP           = base + 0xb3dce60, // BGA context + 0x13c0; cleared between songs
+    .PLAY_COVER_POS           = base + 0x0f40ad8,
     .PLAY_NOTE_POS            = base + 0x0f28890,
     .HI_SPEED_STATE           = base + 0xb2e3b50,
 
