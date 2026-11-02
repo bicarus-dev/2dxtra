@@ -361,29 +361,22 @@ namespace iidxtra::scratch_flip
     }
 
     // Hook to swap out sprites when the game looks one up by name.
-    static auto find_element(void* frame, const char* name) -> void*
-    {
-        if (!prepare_layout())
-            return original_element_find(frame, name);
-
-        if (frame == nullptr || name == nullptr)
-            return original_element_find(frame, name);
-
-        for (auto const& layers : frames)
-        {
-            if (layers.play != frame && layers.gauge != frame)
-                continue;
-
-            auto const mapped = swap_player_name(name);
-            return original_element_find(frame, mapped.c_str());
-        }
-
-        return original_element_find(frame, name);
-    }
-
     static auto element_find(void* frame, const char* name) -> void*
     {
-        auto* clip = find_element(frame, name);
+        std::string mapped;
+        if (prepare_layout() && frame != nullptr && name != nullptr)
+        {
+            for (auto const& layers : frames)
+            {
+                if (layers.play == frame || layers.gauge == frame)
+                {
+                    mapped = swap_player_name(name);
+                    break;
+                }
+            }
+        }
+
+        auto* clip = original_element_find(frame, mapped.empty() ? name : mapped.c_str());
         result_backgrounds::capture_clip(frame, name, clip);
         return clip;
     }
