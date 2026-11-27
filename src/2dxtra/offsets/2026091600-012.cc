@@ -1,4 +1,4 @@
-auto const version = offsets {
+versions.push_back({
     .GAME_VERSION             = "2026091600-012",
 
     .DLL_CODE_SIZE            = 0x0b95400,
@@ -175,4 +175,4 @@ auto const version = offsets {
     .CUSTOM_AUDIO_LAYER_GAIN  = base + 0x088d7a0,
     .CUSTOM_AUDIO_LOAD        = base + 0x09b2010,
     .CUSTOM_AUDIO_NAMES       = base + 0x0cd5330,
-};
+});
