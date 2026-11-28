@@ -415,17 +415,6 @@ namespace bm2dx
 		std::uint8_t pad_002E[2]; //0x002E
 	}; static_assert(sizeof(game_score_t) == 0x30);
 
-    struct lane_cover_control
-    {
-        std::int32_t player; //0x0000
-        std::uint8_t pad_0004[36]; //0x0004
-        bool cover_visible; //0x0028
-        std::uint8_t pad_0029[3]; //0x0029
-        std::int32_t double_tap_frames; //0x002C
-    };
-    static_assert(offsetof(lane_cover_control, cover_visible) == 0x28);
-    static_assert(offsetof(lane_cover_control, double_tap_frames) == 0x2c);
-
 	auto max_entries() -> std::size_t;
 	auto player_scores_size() -> std::size_t;
 	auto rival_scores_size() -> std::size_t;

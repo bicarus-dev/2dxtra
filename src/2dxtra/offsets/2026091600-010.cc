@@ -82,14 +82,7 @@ versions.push_back({
     .CHART_NOTE_COUNT_SETUP   = base + 0x0812ef3,
     .CN_END_SPRITE_RETURN     = base + 0x08fc9a9,
     .BSS_END_SPRITE_RETURN    = base + 0x08fc7cb,
-    .HI_SPEED_RESET_PATCH     = base + 0x08f4f13,
-    .HI_SPEED_RESET_CONTINUE  = base + 0x08f5023,
-    .HI_SPEED_ADJUST_CALL     = base + 0x08f6716,
     .GET_PLAYER_OPTIONS       = base + 0x0871910,
-    .IS_DOUBLE_PLAY           = base + 0x081a710,
-    .GET_HI_SPEED_MODE        = base + 0x08848d0,
-    .GET_SAVED_HI_SPEED       = base + 0x0882970,
-    .SET_HI_SPEED             = base + 0x0815b90,
 
     .SRAN_CANDIDATE_CHECK     = base + 0x080ef06,
     .RESULT_OPTIONS_FN       = base + 0x0883bb0,
@@ -115,6 +108,7 @@ versions.push_back({
     .BGA_UPDATE_FN            = base + 0x08e3f80,
     .PLAY_ELEMENT_FIND        = base + 0x032d1a0,
     .COVER_POSITION_FN        = base + 0x08f69f0,
+    .COVER_CONTROLLER_STRIDE  = 0x48,
     .GET_SUDDEN_POSITION      = base + 0x0884870,
 
     .GAUGE_RESET              = base + 0x095c530,

@@ -82,14 +82,7 @@ versions.push_back({
     .CHART_NOTE_COUNT_SETUP   = base + 0x0745cd3,
     .CN_END_SPRITE_RETURN     = base + 0x082f789,
     .BSS_END_SPRITE_RETURN    = base + 0x082f5ab,
-    .HI_SPEED_RESET_PATCH     = base + 0x0827cf3, // cover toggle, after the native speed-reset branch
-    .HI_SPEED_RESET_CONTINUE  = base + 0x0827e03,
-    .HI_SPEED_ADJUST_CALL     = base + 0x08294f6,
     .GET_PLAYER_OPTIONS       = base + 0x07a46f0,
-    .IS_DOUBLE_PLAY           = base + 0x074d4f0,
-    .GET_HI_SPEED_MODE        = base + 0x07b76b0,
-    .GET_SAVED_HI_SPEED       = base + 0x07b5750,
-    .SET_HI_SPEED             = base + 0x0748970,
 
     .SRAN_CANDIDATE_CHECK     = base + 0x0741ce6,
     .RESULT_OPTIONS_FN       = base + 0x07b6990,
@@ -115,6 +108,7 @@ versions.push_back({
     .BGA_UPDATE_FN            = base + 0x0816d60,
     .PLAY_ELEMENT_FIND        = base + 0x032d1a0,
     .COVER_POSITION_FN        = base + 0x08297d0,
+    .COVER_CONTROLLER_STRIDE  = 0x48,
     .GET_SUDDEN_POSITION      = base + 0x07b7650,
 
     .GAUGE_RESET              = base + 0x088f420,

@@ -35,10 +35,15 @@ namespace iidxtra::song_end_shutter
             void* numbers;
             std::byte unused_20[8];
             bool visible;
-            std::byte unused_29[31];
         };
-        static_assert(sizeof(cover_control) == 0x48);
         static_assert(offsetof(cover_control, visible) == 0x28);
+
+        auto cover_for(const bm2dx::play_session_t* session, unsigned player) -> const cover_control&
+        {
+            const auto* bytes = reinterpret_cast<const std::byte*>(session);
+            return *reinterpret_cast<const cover_control*>(
+                bytes + cover_controllers_offset + player * bm2dx::addr->COVER_CONTROLLER_STRIDE);
+        }
 
         struct side_state
         {
@@ -125,7 +130,7 @@ namespace iidxtra::song_end_shutter
             return now - *attempt.judgment_finished >= judgment_pause;
         }
 
-        auto draw_side(cover_control& control, unsigned player, double remaining) -> void
+        auto draw_side(const cover_control& control, unsigned player, double remaining) -> void
         {
             auto& side = attempt.sides[player];
             if (control.player != static_cast<int>(player) || !control.artwork)
@@ -199,11 +204,9 @@ namespace iidxtra::song_end_shutter
                 if (progress == 1.0)
                     attempt.state = phase::closed;
             }
-            auto* controls = reinterpret_cast<cover_control*>(
-                reinterpret_cast<std::byte*>(session) + cover_controllers_offset);
             for (unsigned player = 0; player < active.size(); ++player)
                 if (active[player])
-                    draw_side(controls[player], player, remaining);
+                    draw_side(cover_for(session, player), player, remaining);
         }
     }
 
@@ -211,6 +214,7 @@ namespace iidxtra::song_end_shutter
     {
         const auto& a = *bm2dx::addr;
         ready = draw_hook_available && judge_timing_hook::available() && a.PLAY_COVER_POS && a.COVER_POSITION_FN &&
+            a.COVER_CONTROLLER_STRIDE >= sizeof(cover_control) &&
             a.GET_SUDDEN_POSITION && a.GET_PLAYER_OPTIONS &&
             a.GAUGE_TICK_MS && a.HI_SPEED_STATE;
         if (!ready)
@@ -300,14 +304,17 @@ namespace iidxtra::song_end_shutter
     auto begin_frame(bm2dx::play_session_t* session) -> void
     {
         const std::lock_guard lock(mutex);
-        if (session)
+        if (session && ready)
         {
-            const auto* controls = reinterpret_cast<const cover_control*>(
-                reinterpret_cast<const std::byte*>(session) + cover_controllers_offset);
             for (unsigned player = 0; player < raised_artwork.size(); ++player)
+            {
+                if (!raised_artwork[player])
+                    continue;
+                auto* artwork = cover_for(session, player).artwork;
                 // Never dereference a saved wrapper after native cleanup/replacement.
-                if (raised_artwork[player] && raised_artwork[player] == controls[player].artwork)
-                    set_artwork_layer(controls[player].artwork, native_cover_layer);
+                if (raised_artwork[player] == artwork)
+                    set_artwork_layer(artwork, native_cover_layer);
+            }
         }
         raised_artwork = {};
     }

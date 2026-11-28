@@ -31,7 +31,6 @@
 #include "../features/live_timing.h"
 #include "../features/key_release.h"
 #include "../features/song_end_shutter.h"
-#include "../features/hi_speed_reset.h"
 
 namespace iidxtra::reset_state_hook
 {
@@ -63,7 +62,6 @@ namespace iidxtra::reset_state_hook
         timing_histogram::reset();
         live_timing::reset();
         autoretry::reset();
-        hi_speed_reset::reset();
     }
 
 	auto reset_state_hook_fn(std::uint32_t a1) -> void*

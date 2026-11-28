@@ -90,14 +90,7 @@ struct offsets
     std::uint8_t* CHART_NOTE_COUNT_SETUP = nullptr;   // local CN duration used by the chart statistics pass
     std::uint8_t* CN_END_SPRITE_RETURN = nullptr;     // return from CN end-marker sprite creation
     std::uint8_t* BSS_END_SPRITE_RETURN = nullptr;    // return from linked backspin end-marker sprite creation
-    std::uint8_t* HI_SPEED_RESET_PATCH;     // double-START cover XOR; RSI = lane-cover controller
-    std::uint8_t* HI_SPEED_RESET_CONTINUE;  // shared lane/green-number recomputation after toggle
-    std::uint8_t* HI_SPEED_ADJUST_CALL;     // CALL to START+turntable adjustment; RCX = controller
     std::uint8_t* GET_PLAYER_OPTIONS;       // returns runtime player options
-    std::uint8_t* IS_DOUBLE_PLAY;           // native SP/DP selector used by option accessors
-    std::uint8_t* GET_HI_SPEED_MODE;        // (options, player, style); 1 = Floating Hi-Speed
-    std::uint8_t* GET_SAVED_HI_SPEED;       // returns option speed in native scroll-speed units
-    std::uint8_t* SET_HI_SPEED;             // native clamped, interpolated scroll-speed setter
 
     std::uint8_t* SRAN_CANDIDATE_CHECK;   // S-RAN note placement algorithm; used to override with H-RAN
 
@@ -127,6 +120,7 @@ struct offsets
     std::uint8_t* BGA_UPDATE_FN = nullptr; // updates song-movie display sprites, independent of cameras
     std::uint8_t* PLAY_ELEMENT_FIND;      // shared named-child lookup for play and result frames
     std::uint8_t* COVER_POSITION_FN = nullptr; // show and position the selected cover artwork
+    std::size_t COVER_CONTROLLER_STRIDE = 0;
     std::uint8_t* GET_SUDDEN_POSITION = nullptr; // cover amount in pixels; zero when SUDDEN+ is disabled
 
     std::uint8_t* GAUGE_RESET = nullptr; // initializes both players' gauges for a new attempt

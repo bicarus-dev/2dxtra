@@ -39,7 +39,6 @@
 #include "features/play_visuals.h"
 #include "features/color_filter.h"
 #include "features/scratch_flip.h"
-#include "features/hi_speed_reset.h"
 
 namespace iidxtra
 {
@@ -89,7 +88,6 @@ namespace iidxtra
 		chart_speed::install_hook();
 		play_visuals::install_hook();
 		scratch_flip::install_hook();
-        hi_speed_reset::install_hook();
         audio_balance::install_hook();
         custom_audio::install_hook();
         result_backgrounds::install_hook();
