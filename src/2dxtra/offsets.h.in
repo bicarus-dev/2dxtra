@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -184,6 +185,42 @@ struct offsets
     std::uint8_t* CUSTOM_AUDIO_LAYER_GAIN = nullptr;
     std::uint8_t* CUSTOM_AUDIO_LOAD = nullptr;
     std::uint8_t* CUSTOM_AUDIO_NAMES = nullptr;
+
+    // NoSave (_ns) score and clear-rate support
+    std::uint8_t* GETRANK_RESP_FN = nullptr;      // parses music.getrank response XML
+    std::uint8_t* GETRANKSUB_RESP_FN = nullptr;   // parses music.getranksub response XML
+    std::uint8_t* CRATE_RESP_FN = nullptr;        // parses music.crate response XML
+    std::uint8_t* QUEUE_NOSAVE_FN = nullptr;      // queues music.nosave request after an invalidated play
+    std::uint8_t* NOSAVE_RESP_FN = nullptr;       // parses music.nosave response XML
+    std::uint8_t* NOSAVE_COMPLETE_FN = nullptr;   // music.nosave XRPC completion callback
+    std::uint8_t* QUEUE_APPOINT_FN = nullptr;     // queues music.appoint ghost request on song load
+    std::uint8_t* APPOINT_REQ_FN = nullptr;       // serializes music.appoint request XML
+    std::uint8_t* XRPC_READ_ATTR_FN = nullptr;    // reads typed attribute from an AVS XML node
+    std::uint8_t* XRPC_READ_STR_ATTR_FN = nullptr; // reads string attribute from an AVS XML node
+    std::uint8_t* XRPC_WRITE_INT_ATTR_FN = nullptr; // writes integer attribute to an AVS XML node
+    std::uint8_t* GET_PLAYER_SCORE_FN = nullptr;  // reads one player's score/miss/lamp entry
+    std::uint8_t* GET_RIVAL_SCORE_FN = nullptr;   // reads one rival's score/lamp entry
+    std::uint8_t* GET_SUB_RIVAL_SCORE_FN = nullptr; // reads one sub-rival's id/score/lamp entry
+    std::uint8_t* GET_STORE_TOP_FN = nullptr;     // reads store top score/lamp/name entry
+    std::uint8_t* GET_CLEAR_RATE_FN = nullptr;    // reads chart Clear Rate (0..1000)
+    std::uint8_t* GET_FC_RATE_FN = nullptr;       // reads chart Full Combo Rate (0..1000)
+    std::uint8_t* GET_HC_RATE_FN = nullptr;       // reads chart Hard Clear Rate (0..1000)
+    std::uint8_t* GET_EXH_RATE_FN = nullptr;      // reads chart EX Hard Clear Rate (0..1000)
+    std::uint8_t* IS_BATTLE_MODE_FN = nullptr;    // returns whether native BATTLE option is active
+    std::array<std::uint8_t*, 12> BATTLE_SCORE_DISPLAY_RETURNS = {}; // Music Select display callers that hide scores in DP BATTLE
+    std::array<std::uint8_t*, 5> BATTLE_PACEMAKER_RETURNS = {};      // Appoint/pacemaker/result callers disabled in DP BATTLE
+    std::uint8_t* RESULT_MYBEST_INVALID_RETURN = nullptr;            // SCORE_INVALID_FN return in result MY BEST check
+    std::uint8_t* RESULT_MYBEST_SCORE_RETURN = nullptr;              // GET_PLAYER_SCORE_FN return in result MY BEST loader
+    std::uint8_t* RESULT_RIVAL_SCORE_RETURN = nullptr;               // GET_PLAYER_SCORE_FN return in rival ranking loader
+    std::uint8_t* RESULT_RIVAL_ENTRY_RETURN = nullptr;               // GET_RIVAL_SCORE_FN return in rival ranking loader
+    std::uint8_t* RESULT_SUB_RIVAL_RETURN = nullptr;                 // GET_SUB_RIVAL_SCORE_FN return in rival ranking loader
+    std::uint8_t* RIVAL_RANK_CALC_FN = nullptr;                      // Rival ranking table builder
+    std::uint8_t* MSELECT_STORE_TOP_FN = nullptr;                    // Music Select shop_top_info updater
+    std::uint8_t* SCORE_DATA_CALC_FN = nullptr;                      // Music Select SCORE DATA panel calculator
+    std::uint8_t* MSELECT_GRADE_FN = nullptr;                        // Music Select song-wheel DJ Level getter
+    std::uint8_t* SCORE_CLASS_BORDER_FN = nullptr;                   // Music Select Score Class border getter
+    std::uint8_t* CALC_DJPT_FN = nullptr;                            // Computes DJ points from (ex, lamp, grade)
+    std::uint8_t* GET_RESULT_MISS_FN = nullptr;                      // Result miss count (-1 on early fail/quit or ASSIST)
 };
 
 auto inline resolve_offsets(std::uint8_t* base) -> std::optional<offsets>

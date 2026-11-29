@@ -27,6 +27,7 @@
 #include "features/live_timing.h"
 #include "features/timing_modifier.h"
 #include "features/unrandomizer.h"
+#include "features/nosave_scores.h"
 
 namespace iidxtra::settings
 {
@@ -52,6 +53,7 @@ namespace iidxtra::settings
     static auto for_each_setting(Action apply) -> void
     {
         apply("interface.menu_lock", gui::play_lock_state);
+        apply("nosave_scores.enabled", nosave_scores::enabled);
 
         #if FORCE_EVENT_MODE_ENABLED == 0
         apply("settings.event_mode", gui::config_event_mode);
