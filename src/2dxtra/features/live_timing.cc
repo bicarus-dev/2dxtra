@@ -28,7 +28,8 @@ namespace iidxtra::live_timing
         // Signed ticks are stored at index (tick + tick_limit).
         constexpr int tick_limit = 64;
         constexpr int tick_count = tick_limit * 2 + 1;
-        constexpr float fade_seconds = 5.0f;
+        constexpr float fade_seconds = 4.0f;
+        constexpr float glow_seconds = 0.35f;
 
         struct hit
         {
@@ -46,7 +47,14 @@ namespace iidxtra::live_timing
         struct bar_state
         {
             std::array<std::optional<hit>, tick_count> hits;
+            std::optional<int> latest_tick;
             std::optional<float> average_ms;
+
+            auto record(int tick, clock::time_point now, int color) -> void
+            {
+                hits[tick + tick_limit] = hit {now, color};
+                latest_tick = tick;
+            }
         };
 
         struct player_state
@@ -83,12 +91,6 @@ namespace iidxtra::live_timing
                 player.scratch = {};
                 player.recent_samples.clear();
             }
-        }
-
-        auto intensity(const hit& value, clock::time_point now) -> float
-        {
-            const auto age = std::chrono::duration<float>(now - value.time).count();
-            return std::clamp(1.0f - age / fade_seconds, 0.0f, 1.0f);
         }
 
         auto color_for_code(int code) -> int
@@ -177,14 +179,13 @@ namespace iidxtra::live_timing
             }
             // DP combines both input sides in the first bar.
             const int bar = double_play ? 0 : player;
-            const int index = tick + tick_limit;
 
-            // Replacing the timestamp restarts this tick's five-second fade.
+            // replacing the timestamp restarts this tick's fade
             auto& state = players[bar];
             auto& channel = scratch ? state.scratch : state.notes;
-            channel.hits[index] = hit {now, color};
+            channel.record(tick, now, color);
             const auto combined_color = scratch ? color_for_note(note_windows, milliseconds) : color;
-            state.combined.hits[index] = hit {now, combined_color};
+            state.combined.record(tick, now, combined_color);
 
             // Unlike the tick highlights, the average counts every press, including repeats.
             state.recent_samples.push_back({now, milliseconds, scratch});
@@ -291,7 +292,7 @@ namespace iidxtra::live_timing
             int first_tick;
             int last_tick;
             float left;
-            float box_width;
+            float tick_spacing;
             float top;
             float bottom;
             ImVec2 display_size;
@@ -304,7 +305,7 @@ namespace iidxtra::live_timing
                              ImVec2 display_size) -> std::optional<bar_layout>
         {
             // Tick 0 ends at display zero; tick 1 starts there. Round the
-            // +/-200 ms range outward to whole ticks so edge boxes stay full-width.
+            // +/-200 ms range outward to whole ticks.
             const auto ticks_per_half = std::ceil(range_ms / tick_ms);
             if (!std::isfinite(ticks_per_half) || ticks_per_half < 1 || ticks_per_half > tick_limit)
             {
@@ -315,7 +316,7 @@ namespace iidxtra::live_timing
             const int first = 1 - static_cast<int>(ticks_per_half);
             const int last = static_cast<int>(ticks_per_half);
 
-            // Fit the bar to the key lanes, excluding the outer scratches.
+            // Center the bar over the key lanes, excluding the outer scratches.
             int left_group = player * 8;
             int right_group = left_group;
             if (double_play)
@@ -329,70 +330,91 @@ namespace iidxtra::live_timing
             const int first_lane = left_group;
             const int last_lane = right_group + 6;
             const int key_width = lanes[right_group + 1] - lanes[right_group];
-            float left = static_cast<float>(lanes[first_lane]);
-            float right = static_cast<float>(lanes[last_lane] + key_width);
-            const float center = (left + right) * 0.5f;
+            const float lane_left = static_cast<float>(lanes[first_lane]);
+            const float lane_right = static_cast<float>(lanes[last_lane] + key_width);
+            const float center = (lane_left + lane_right) * 0.5f;
+            float width = lane_right - lane_left;
 
             // DP keeps its combined center, but uses the same seven-key width as SP.
             if (double_play)
             {
                 const int sp_key_width = lanes[1] - lanes[0];
-                const float sp_width = static_cast<float>(lanes[6] + sp_key_width - lanes[0]);
-                left = center - sp_width * 0.5f;
-                right = center + sp_width * 0.5f;
+                width = static_cast<float>(lanes[6] + sp_key_width - lanes[0]);
             }
 
-            const float box_width = (right - left) / (last - first + 1);
+            const float bar_width = width * 0.625f;
+            const float half_width = bar_width * 0.5f;
+            const float left = center - half_width;
+            const float right = center + half_width;
+            const float tick_spacing = (right - left) / (last - first + 1);
             const float top = y_position * display_size.y / 1080.0f;
-            const float bottom = top + 9.6f * display_size.y / 1080.0f;
+            const float bottom = top + bar_height * display_size.y / 1080.0f;
 
-            return bar_layout {first, last, left, box_width, top, bottom, display_size, left, right};
+            return bar_layout {first, last, left, tick_spacing, top, bottom, display_size, left, right};
         }
 
-        auto draw_tick_boxes(ImDrawList* draw, const bar_layout& layout,
-                             const bar_state& bar, clock::time_point now) -> void
+        auto draw_ticks(ImDrawList* draw, const bar_layout& layout,
+                        const bar_state& bar, clock::time_point now) -> void
         {
-            // Draw only recent hits. Adjacent boxes share an edge, with no
-            // border or gap; opacity fades from 70% to fully transparent.
+            const float scale_x = layout.display_size.x / 1920.0f;
+            const float scale_y = layout.display_size.y / 1080.0f;
+            const float half_width = std::min(1.0f, layout.tick_spacing * 0.22f) * scale_x;
             for (int tick = layout.first_tick; tick <= layout.last_tick; ++tick)
             {
-                // Padding is layout-only and may extend beyond the stored tick range.
-                if (tick < -tick_limit || tick > tick_limit)
-                    continue;
-
                 const auto& sample = bar.hits[tick + tick_limit];
                 if (!sample)
                     continue;
 
-                const float alpha = 0.7f * intensity(*sample, now);
-                if (alpha <= 0)
+                const auto age = std::chrono::duration<float>(now - sample->time).count();
+                if (age >= fade_seconds)
                     continue;
 
-                const int box = current_flip ? layout.last_tick - tick : tick - layout.first_tick;
-                const float left = (layout.left + box * layout.box_width) *
-                    layout.display_size.x / 1920.0f;
-                const float right = (layout.left + (box + 1) * layout.box_width) *
-                    layout.display_size.x / 1920.0f;
+                const float progress = std::max(age, 0.0f) / fade_seconds;
+                const float glow = bar.latest_tick == tick ?
+                    std::clamp(1.0f - age / glow_seconds, 0.0f, 1.0f) : 0.0f;
+                const float alpha = 0.7f * (1.0f - progress * progress) + 0.3f * glow;
+
+                const int slot = current_flip ? layout.last_tick - tick : tick - layout.first_tick;
+                const float x = (layout.left + (slot + 0.5f) * layout.tick_spacing) * scale_x;
 
                 // The combined bar stores note-based colors; split bars store actual judgments.
                 const auto rgb = gui::timing_colors[sample->color] & ~IM_COL32_A_MASK;
+                if (glow > 0)
+                {
+                    const float halo_width = std::min(layout.tick_spacing * 0.48f, 2.5f) * scale_x;
+                    const auto opacity = static_cast<ImU32>(glow * 80) << IM_COL32_A_SHIFT;
+                    draw->AddRectFilled({x - halo_width, layout.top - scale_y},
+                        {x + halo_width, layout.bottom + scale_y}, rgb | opacity);
+                }
+
                 const auto opacity = static_cast<ImU32>(alpha * 255) << IM_COL32_A_SHIFT;
-                draw->AddRectFilled({left, layout.top}, {right, layout.bottom}, rgb | opacity);
+                draw->AddRectFilled({x - half_width, layout.top},
+                    {x + half_width, layout.bottom}, rgb | opacity);
             }
         }
 
-        auto draw_center_marker(ImDrawList* draw, const bar_layout& layout, bool scratch = false) -> void
+        auto draw_scale_markers(ImDrawList* draw, const bar_layout& layout, bool scratch = false) -> void
         {
+            const float scale_x = layout.display_size.x / 1920.0f;
+            const float scale_y = layout.display_size.y / 1080.0f;
+            const float half_width = 0.5f * scale_x;
+            const float middle = (layout.top + layout.bottom) * 0.5f;
+            const float cap_half_height = 5.0f * scale_y;
+            for (const float edge : {layout.clip_left, layout.clip_right})
+            {
+                const float x = edge * scale_x;
+                draw->AddRectFilled({x - half_width, middle - cap_half_height},
+                    {x + half_width, middle + cap_half_height}, IM_COL32(255, 255, 255, 96));
+            }
+
             if (layout.first_tick > 0 || layout.last_tick < 1)
                 return;
 
-            // The persistent center marker sits between ticks 0 and 1,
-            // extending six pixels above and below the bar at 1080p.
+            // the persistent center marker sits between ticks 0 and 1
             const int center_boundary = 1 - layout.first_tick;
-            const float center = (layout.left + center_boundary * layout.box_width) * layout.display_size.x / 1920.0f;
-            const float half_width = 0.5f * layout.display_size.x / 1920.0f;
-            const float marker_top = layout.top - 6.0f * layout.display_size.y / 1080.0f;
-            const float marker_bottom = layout.bottom + 6.0f * layout.display_size.y / 1080.0f;
+            const float center = (layout.left + center_boundary * layout.tick_spacing) * scale_x;
+            const float marker_top = layout.top - 2.0f * scale_y;
+            const float marker_bottom = layout.bottom + 2.0f * scale_y;
 
             draw->AddRectFilled(
                 {center - half_width, marker_top},
@@ -411,13 +433,13 @@ namespace iidxtra::live_timing
             const float center_boundary = 1.0f - layout.first_tick;
             const float direction = current_flip ? -1.0f : 1.0f;
             const float average_boundary = center_boundary + direction * centered_ms / tick_ms;
-            const float position = layout.left + average_boundary * layout.box_width;
+            const float position = layout.left + average_boundary * layout.tick_spacing;
             const float x = std::clamp(position, layout.clip_left, layout.clip_right) *
                 layout.display_size.x / 1920.0f;
 
             const float half_width = 4.0f * layout.display_size.x / 1920.0f;
             const float tip_y = layout.bottom + 4.0f * layout.display_size.y / 1080.0f;
-            const float base_y = layout.bottom + 10.0f * layout.display_size.y / 1080.0f;
+            const float base_y = layout.bottom + arrow_bottom_offset * layout.display_size.y / 1080.0f;
             draw->AddTriangleFilled({x, tip_y}, {x + half_width, base_y},
                 {x - half_width, base_y}, IM_COL32(255, 255, 255, 178));
         }
@@ -478,22 +500,22 @@ namespace iidxtra::live_timing
             update_average(players[player], now);
             if (current_mode == mode::Combined)
             {
-                draw_tick_boxes(draw, *layout, players[player].combined, now);
-                draw_center_marker(draw, *layout);
+                draw_ticks(draw, *layout, players[player].combined, now);
+                draw_scale_markers(draw, *layout);
                 draw_average_arrow(draw, *layout, players[player].combined, tick_ms);
                 continue;
             }
 
-            draw_tick_boxes(draw, *layout, players[player].notes, now);
-            draw_center_marker(draw, *layout);
+            draw_ticks(draw, *layout, players[player].notes, now);
+            draw_scale_markers(draw, *layout);
             draw_average_arrow(draw, *layout, players[player].notes, tick_ms);
 
             auto scratch_layout = *layout;
             const float offset = bar_spacing * display_size.y / 1080.0f;
             scratch_layout.top += offset;
             scratch_layout.bottom += offset;
-            draw_tick_boxes(draw, scratch_layout, players[player].scratch, now);
-            draw_center_marker(draw, scratch_layout, true);
+            draw_ticks(draw, scratch_layout, players[player].scratch, now);
+            draw_scale_markers(draw, scratch_layout, true);
             draw_average_arrow(draw, scratch_layout, players[player].scratch, tick_ms);
         }
     }
