@@ -5,9 +5,11 @@
 namespace iidxtra::live_timing
 {
     constexpr int default_y = 200;
-    constexpr int max_y = 1068;
+    constexpr int bar_height = 18;
+    constexpr int arrow_bottom_offset = 10;
+    constexpr int max_y = 1080 - bar_height - arrow_bottom_offset;
     constexpr float range_ms = 200.0f;
-    constexpr int bar_spacing = 32;
+    constexpr int bar_spacing = bar_height + 20;
     enum class mode { Off, Combined, Split };
     extern mode display_mode;
     extern int y_position;
