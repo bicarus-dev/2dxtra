@@ -207,6 +207,7 @@ versions.push_back({
     .BATTLE_PACEMAKER_RETURNS = {
         base + 0x095de5e, // music.appoint & pacemaker gate
         base + 0x0824002, // play-scene pacemaker graph draw
+        base + 0x0824257, // play-scene target score diff display
         base + 0x096e994, // pacemaker target/ghost availability
         base + 0x083d2e8, // result-screen pacemaker target display
         base + 0x084c084, // result-screen rival/shop ranking & info gate

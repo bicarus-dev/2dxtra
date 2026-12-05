@@ -208,7 +208,7 @@ struct offsets
     std::uint8_t* GET_EXH_RATE_FN = nullptr;      // reads chart EX Hard Clear Rate (0..1000)
     std::uint8_t* IS_BATTLE_MODE_FN = nullptr;    // returns whether native BATTLE option is active
     std::array<std::uint8_t*, 12> BATTLE_SCORE_DISPLAY_RETURNS = {}; // Music Select display callers that hide scores in DP BATTLE
-    std::array<std::uint8_t*, 5> BATTLE_PACEMAKER_RETURNS = {};      // Appoint/pacemaker/result callers disabled in DP BATTLE
+    std::array<std::uint8_t*, 6> BATTLE_PACEMAKER_RETURNS = {};      // Appoint/pacemaker/result callers disabled in DP BATTLE
     std::uint8_t* RESULT_MYBEST_INVALID_RETURN = nullptr;            // SCORE_INVALID_FN return in result MY BEST check
     std::uint8_t* RESULT_MYBEST_SCORE_RETURN = nullptr;              // GET_PLAYER_SCORE_FN return in result MY BEST loader
     std::uint8_t* RESULT_RIVAL_SCORE_RETURN = nullptr;               // GET_PLAYER_SCORE_FN return in rival ranking loader

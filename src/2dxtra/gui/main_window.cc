@@ -769,6 +769,26 @@ namespace iidxtra::gui::main_window
                 		ImGui::PopStyleVar();
                 		ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f}, "Disable menu opening during gameplay");
                 	}
+                }
+
+                if (ImGui::CollapsingHeader("Settings", ImGuiTreeNodeFlags_DefaultOpen))
+                {
+                	{
+                		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, -5.0f));
+                		{
+                			ImGui::Text("Event Mode");
+                			ImGui::SameLine(285);
+                            #if FORCE_EVENT_MODE_ENABLED == 0
+                			ImGui::Checkbox("##EventMode", &config_event_mode);
+                            #else
+                            ImGui::BeginDisabled();
+                            ImGui::Checkbox("##EventMode", &config_event_mode);
+                            ImGui::EndDisabled();
+                            #endif
+                		}
+                		ImGui::PopStyleVar();
+                		ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f}, "Reset all options to default after card out");
+                	}
 
                     {
                         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, -5.0f));
@@ -800,26 +820,6 @@ namespace iidxtra::gui::main_window
                             ImGui::PopStyleColor();
                         }
                     }
-                }
-
-                if (ImGui::CollapsingHeader("Settings", ImGuiTreeNodeFlags_DefaultOpen))
-                {
-                	{
-                		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, -5.0f));
-                		{
-                			ImGui::Text("Event Mode");
-                			ImGui::SameLine(285);
-                            #if FORCE_EVENT_MODE_ENABLED == 0
-                			ImGui::Checkbox("##EventMode", &config_event_mode);
-                            #else
-                            ImGui::BeginDisabled();
-                            ImGui::Checkbox("##EventMode", &config_event_mode);
-                            ImGui::EndDisabled();
-                            #endif
-                		}
-                		ImGui::PopStyleVar();
-                		ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f}, "Reset all options to default after card out");
-                	}
 
                     ImGui::Separator();
 
