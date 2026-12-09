@@ -7,6 +7,7 @@
 #include <string>
 #include <type_traits>
 #include "../game.h"
+#include "../log.h"
 #include "../util/scoped_page_permissions.h"
 #include "scratch_flip.h"
 #include "result_backgrounds.h"
@@ -70,9 +71,11 @@ namespace iidxtra::scratch_flip
         single_play_lanes notes;
         single_play_lanes beams;
         single_play_lanes effects;
+        single_play_lanes note_preview;
         player_positions judgment;
         indicator_position_block indicators;
         play_field_positions field;
+        player_positions measure_lines;
     };
 
     // Live state for the judge line (red line)
@@ -100,6 +103,7 @@ namespace iidxtra::scratch_flip
 
     // Internal state.
     static auto native_positions = layout_positions {};
+    static std::uint8_t* measure_line_positions = nullptr;
     static auto hooks_available = false;
     static auto requested_sides = std::array<std::atomic_bool, 2> {};
     static auto active_sides = std::array<std::atomic_bool, 2> {};
@@ -143,6 +147,24 @@ namespace iidxtra::scratch_flip
         std::memcpy(target, &positions, sizeof(positions));
     }
 
+    static auto find_measure_line_positions() -> std::uint8_t*
+    {
+        if (bm2dx::addr->MEASURE_PATCH == nullptr)
+            return nullptr;
+
+        // The measure draw loads X via [image base + index*4 + table RVA].
+        // Verify the load independently of the branch used to hide measure lines.
+        constexpr std::uint8_t opcode[] { 0x46, 0x8B, 0x84, 0x81 };
+        const auto* load = bm2dx::addr->MEASURE_PATCH + 0x27;
+        if (std::memcmp(load, opcode, sizeof(opcode)) != 0)
+            return nullptr;
+
+        std::uint32_t table_rva;
+        std::memcpy(&table_rva, load + sizeof(opcode), sizeof(table_rva));
+        auto* table = bm2dx::addr->PLAY_NOTE_POS + 0x80; // after the SP and DP note tables
+        return table - bm2dx::base == table_rva ? table : nullptr;
+    }
+
     static auto update_layout_positions() -> void
     {
         auto const sides = std::array { active_sides[0].load(), active_sides[1].load() };
@@ -151,7 +173,7 @@ namespace iidxtra::scratch_flip
             shift[player] = sides[player] ? outer_edge_offset(player) : 0;
 
         auto positions = native_positions;
-        for (auto* lanes : { &positions.notes, &positions.beams, &positions.effects })
+        for (auto* lanes : { &positions.notes, &positions.beams, &positions.effects, &positions.note_preview })
         {
             // SP contains 1P then 2P, each ordered keys 1-7 then scratch; DP follows untouched.
             for (auto player = 0; player < 2; ++player)
@@ -169,16 +191,21 @@ namespace iidxtra::scratch_flip
         write(bm2dx::addr->PLAY_NOTE_POS, positions.notes);
         write(bm2dx::addr->PLAY_BEAM_POS, positions.beams);
         write(bm2dx::addr->PLAY_EFFECT_POS, positions.effects);
+        if (bm2dx::addr->PLAY_NOTE_PREVIEW_POS != nullptr)
+            write(bm2dx::addr->PLAY_NOTE_PREVIEW_POS, positions.note_preview);
 
         // Full-field overlays move outward but do not follow the scratch/key rearrangement.
         for (auto player = 0; player < 2; ++player)
         {
             positions.judgment.players[player] += shift[player];
             positions.field.single_play.players[player] += shift[player];
+            positions.measure_lines.players[player] += shift[player];
         }
 
         write(bm2dx::addr->PLAY_COVER_POS, positions.field.single_play);
         write(bm2dx::addr->PLAY_JUDGE_POS, positions.judgment);
+        if (measure_line_positions != nullptr)
+            write(measure_line_positions, positions.measure_lines);
 
         for (auto* table : { &positions.indicators.combined, &positions.indicators.keys,
                             &positions.indicators.scratch })
@@ -402,12 +429,23 @@ namespace iidxtra::scratch_flip
                     sizeof(native_positions.beams));
         std::memcpy(&native_positions.effects, bm2dx::addr->PLAY_EFFECT_POS,
                     sizeof(native_positions.effects));
+        if (bm2dx::addr->PLAY_NOTE_PREVIEW_POS != nullptr)
+            std::memcpy(&native_positions.note_preview, bm2dx::addr->PLAY_NOTE_PREVIEW_POS,
+                        sizeof(native_positions.note_preview));
+        else
+            log::init("[Scratch Flip] Note preview positions are unavailable; they will not move.");
         std::memcpy(&native_positions.judgment, bm2dx::addr->PLAY_JUDGE_POS,
                     sizeof(native_positions.judgment));
         std::memcpy(&native_positions.indicators, bm2dx::addr->PLAY_FS_POSITIONS,
                     sizeof(native_positions.indicators));
         std::memcpy(&native_positions.field, bm2dx::addr->PLAY_COVER_POS,
                     sizeof(native_positions.field));
+        measure_line_positions = find_measure_line_positions();
+        if (measure_line_positions != nullptr)
+            std::memcpy(&native_positions.measure_lines, measure_line_positions,
+                        sizeof(native_positions.measure_lines));
+        else
+            log::init("[Scratch Flip] Could not locate measure line positions; they will not move.");
 
         // Install hooks.
         auto const create_result = MH_CreateHook(bm2dx::addr->PLAY_LAYER_CREATE,

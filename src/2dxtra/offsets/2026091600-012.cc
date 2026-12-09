@@ -152,6 +152,7 @@ versions.push_back({
     .PLAY_NOTE_POS            = base + 0x0f28890,
     .PLAY_BEAM_POS            = base + 0x0f3ffd0,
     .PLAY_EFFECT_POS          = base + 0x0f3f3b0,
+    .PLAY_NOTE_PREVIEW_POS    = base + 0x0f3f7c0,
     .PLAY_JUDGE_POS           = base + 0x0f40538,
     .PLAY_FS_POSITIONS        = base + 0x0f406e0, // combined, keys and scratch: three 128-byte tables
     .PLAY_RED_LINE_STATE      = base + 0xb3deee0, // four X anchors, initialization flags, then native height
