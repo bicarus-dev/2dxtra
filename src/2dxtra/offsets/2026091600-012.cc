@@ -175,6 +175,7 @@ versions.push_back({
     .GETRANKSUB_RESP_FN       = base + 0x09f32e0,
     .CRATE_RESP_FN            = base + 0x09f1f60,
     .QUEUE_NOSAVE_FN          = base + 0x04dabb0,
+    .NOSAVE_REQ_FN            = base + 0x09f3de0,
     .NOSAVE_RESP_FN           = base + 0x09f3dd0,
     .NOSAVE_COMPLETE_FN       = base + 0x04bbfb0,
     .QUEUE_APPOINT_FN         = base + 0x04d9d40,

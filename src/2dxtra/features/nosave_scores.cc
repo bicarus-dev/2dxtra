@@ -15,6 +15,7 @@
 #include "../game.h"
 #include "../log.h"
 #include "../hooks/chart_load_hook.h"
+#include "../hooks/score_invalidator_hook.h"
 #include "nosave_scores.h"
 
 namespace iidxtra::nosave_scores
@@ -156,6 +157,7 @@ namespace iidxtra::nosave_scores
 		SafetyHookInline getranksub_resp_hook {};
 		SafetyHookInline crate_resp_hook {};
 		SafetyHookInline queue_nosave_hook {};
+		SafetyHookInline nosave_req_hook {};
 		SafetyHookInline nosave_resp_hook {};
 		SafetyHookInline nosave_complete_hook {};
 		SafetyHookInline queue_appoint_hook {};
@@ -179,6 +181,7 @@ namespace iidxtra::nosave_scores
 		std::atomic<bool> pending_appoint_nosave { false };
 		std::atomic<bool> reg_dispatch_queued_db { false };
 		std::atomic<bool> pending_nosave_waiting[PLAYER_COUNT] { false, false };
+		std::atomic<bool> pending_nosave_invalidated[PLAYER_COUNT] { false, false };
 		std::atomic<int> last_nosave_side { -1 };
 
 		std::mutex data_mutex {};
@@ -694,9 +697,35 @@ namespace iidxtra::nosave_scores
 			return result;
 		}
 
+		auto is_play_invalidated_by_2dxtra(const std::uint32_t side) -> bool
+		{
+			if (chart_load_hook::was_last_score_custom())
+				return true;
+
+			return (side == 0 && score_invalidator_hook::is_play_invalid_p1) ||
+				   (side == 1 && score_invalidator_hook::is_play_invalid_p2);
+		}
+
 		auto queue_nosave_hook_fn(std::uint32_t side, std::int32_t mid, std::int32_t clid, std::int32_t is_battle) -> std::int64_t
 		{
-			if (!enabled || is_battle == 0 || chart_load_hook::was_last_score_custom())
+			auto const invalidated = is_play_invalidated_by_2dxtra(side);
+			if (side < PLAYER_COUNT)
+				pending_nosave_invalidated[side].store(invalidated, std::memory_order_release);
+
+			if (invalidated)
+			{
+				if (side < PLAYER_COUNT)
+				{
+					last_nosave_side.store(static_cast<int>(side), std::memory_order_release);
+					pending_nosave_waiting[side].store(false, std::memory_order_release);
+				}
+
+				log::debug("[NoSave] Skipping _ns cache update and flagging iidxtra_nosave=1 (P{}, mid={}, clid={}, is_battle={})",
+					side + 1, mid, clid, is_battle);
+				return queue_nosave_hook.call<std::int64_t>(side, mid, clid, is_battle);
+			}
+
+			if (!enabled || is_battle == 0)
 				return queue_nosave_hook.call<std::int64_t>(side, mid, clid, is_battle);
 
 			auto* const sb = scores_base_for_side(static_cast<int>(side));
@@ -784,6 +813,36 @@ namespace iidxtra::nosave_scores
 			return result;
 		}
 
+		auto nosave_req_hook_fn(void* task, void* req_node) -> bool
+		{
+			auto const result = nosave_req_hook.call<bool>(task, req_node);
+
+			if (task == nullptr || req_node == nullptr || !resolve_avs_exports() ||
+				!bm2dx::addr || bm2dx::addr->XRPC_WRITE_INT_ATTR_FN == nullptr)
+			{
+				return result;
+			}
+
+			auto const task_payload = *reinterpret_cast<const std::uintptr_t*>(
+				static_cast<const std::uint8_t*>(task) + 112);
+			auto const side = resolve_nosave_side(task_payload);
+			if (side < 0 || side >= static_cast<int>(PLAYER_COUNT))
+				return result;
+
+			if (!pending_nosave_invalidated[side].exchange(false, std::memory_order_acq_rel))
+				return result;
+
+			if (auto* const writer_ctx = avs_get_ctx(req_node))
+			{
+				auto const write_int_attr =
+					reinterpret_cast<xrpc_write_int_attr_fn>(bm2dx::addr->XRPC_WRITE_INT_ATTR_FN);
+				write_int_attr(writer_ctx, req_node, "iidxtra_nosave@", 1u);
+				log::debug("[NoSave] Marked music.nosave with iidxtra_nosave=1 (P{})", side + 1);
+			}
+
+			return result;
+		}
+
 		auto nosave_resp_hook_fn(void* task, void* resp_node) -> bool
 		{
 			auto const result = nosave_resp_hook.call<bool>(task, resp_node);
@@ -804,6 +863,11 @@ namespace iidxtra::nosave_scores
 				return result;
 
 			auto const side = resolve_nosave_side(task_payload);
+			if (side < 0 || side >= static_cast<int>(PLAYER_COUNT) ||
+				!pending_nosave_waiting[side].load(std::memory_order_acquire))
+			{
+				return result;
+			}
 			auto* const ctx = avs_get_ctx(resp_node);
 			if (ctx == nullptr)
 			{
@@ -1545,6 +1609,7 @@ namespace iidxtra::nosave_scores
 		if (side < PLAYER_COUNT)
 		{
 			pending_nosave_waiting[side].store(false, std::memory_order_release);
+			pending_nosave_invalidated[side].store(false, std::memory_order_release);
 			for (std::size_t s = 0; s < STYLE_COUNT; ++s)
 			{
 				player_ns[side][s].clear();
@@ -1562,6 +1627,7 @@ namespace iidxtra::nosave_scores
 		for (std::size_t p = 0; p < PLAYER_COUNT; ++p)
 		{
 			pending_nosave_waiting[p].store(false, std::memory_order_release);
+			pending_nosave_invalidated[p].store(false, std::memory_order_release);
 			for (std::size_t s = 0; s < STYLE_COUNT; ++s)
 			{
 				player_ns[p][s].clear();
@@ -1599,6 +1665,8 @@ namespace iidxtra::nosave_scores
 			getranksub_resp_hook = safetyhook::create_inline(a.GETRANKSUB_RESP_FN, getranksub_resp_hook_fn);
 		crate_resp_hook = safetyhook::create_inline(a.CRATE_RESP_FN, crate_resp_hook_fn);
 		queue_nosave_hook = safetyhook::create_inline(a.QUEUE_NOSAVE_FN, queue_nosave_hook_fn);
+		if (a.NOSAVE_REQ_FN != nullptr && a.XRPC_WRITE_INT_ATTR_FN != nullptr)
+			nosave_req_hook = safetyhook::create_inline(a.NOSAVE_REQ_FN, nosave_req_hook_fn);
 		if (a.NOSAVE_RESP_FN != nullptr)
 			nosave_resp_hook = safetyhook::create_inline(a.NOSAVE_RESP_FN, nosave_resp_hook_fn);
 		if (a.NOSAVE_COMPLETE_FN != nullptr)
@@ -1634,9 +1702,13 @@ namespace iidxtra::nosave_scores
 		auto const appoint_configured =
 			(a.QUEUE_APPOINT_FN != nullptr && a.APPOINT_REQ_FN != nullptr && a.XRPC_WRITE_INT_ATTR_FN != nullptr);
 
+		auto const nosave_req_configured =
+			(a.NOSAVE_REQ_FN != nullptr && a.XRPC_WRITE_INT_ATTR_FN != nullptr);
+
 		if (!getrank_resp_hook ||
 			(a.GETRANKSUB_RESP_FN != nullptr && !getranksub_resp_hook) ||
 			!crate_resp_hook || !queue_nosave_hook ||
+			(nosave_req_configured && !nosave_req_hook) ||
 			(a.NOSAVE_RESP_FN != nullptr && !nosave_resp_hook) ||
 			(a.NOSAVE_COMPLETE_FN != nullptr && !nosave_complete_hook) ||
 			!get_player_score_hook || !get_rival_score_hook ||
@@ -1668,10 +1740,13 @@ namespace iidxtra::nosave_scores
 		last_nosave_side.store(-1, std::memory_order_release);
 		for (auto& w : pending_nosave_waiting)
 			w.store(false, std::memory_order_release);
+		for (auto& inv : pending_nosave_invalidated)
+			inv.store(false, std::memory_order_release);
 		getrank_resp_hook.reset();
 		getranksub_resp_hook.reset();
 		crate_resp_hook.reset();
 		queue_nosave_hook.reset();
+		nosave_req_hook.reset();
 		nosave_resp_hook.reset();
 		nosave_complete_hook.reset();
 		queue_appoint_hook.reset();

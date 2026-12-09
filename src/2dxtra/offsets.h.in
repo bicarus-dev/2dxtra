@@ -192,6 +192,7 @@ struct offsets
     std::uint8_t* GETRANKSUB_RESP_FN = nullptr;   // parses music.getranksub response XML
     std::uint8_t* CRATE_RESP_FN = nullptr;        // parses music.crate response XML
     std::uint8_t* QUEUE_NOSAVE_FN = nullptr;      // queues music.nosave request after an invalidated play
+    std::uint8_t* NOSAVE_REQ_FN = nullptr;        // serializes music.nosave request XML
     std::uint8_t* NOSAVE_RESP_FN = nullptr;       // parses music.nosave response XML
     std::uint8_t* NOSAVE_COMPLETE_FN = nullptr;   // music.nosave XRPC completion callback
     std::uint8_t* QUEUE_APPOINT_FN = nullptr;     // queues music.appoint ghost request on song load
