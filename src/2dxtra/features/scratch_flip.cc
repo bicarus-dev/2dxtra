@@ -7,6 +7,7 @@
 #include <string>
 #include <type_traits>
 #include "../game.h"
+#include "../log.h"
 #include "../util/scoped_page_permissions.h"
 #include "scratch_flip.h"
 #include "result_backgrounds.h"
@@ -73,6 +74,7 @@ namespace iidxtra::scratch_flip
         player_positions judgment;
         indicator_position_block indicators;
         play_field_positions field;
+        player_positions measure_lines;
     };
 
     // Live state for the judge line (red line)
@@ -100,6 +102,7 @@ namespace iidxtra::scratch_flip
 
     // Internal state.
     static auto native_positions = layout_positions {};
+    static std::uint8_t* measure_line_positions = nullptr;
     static auto hooks_available = false;
     static auto requested_sides = std::array<std::atomic_bool, 2> {};
     static auto active_sides = std::array<std::atomic_bool, 2> {};
@@ -143,6 +146,24 @@ namespace iidxtra::scratch_flip
         std::memcpy(target, &positions, sizeof(positions));
     }
 
+    static auto find_measure_line_positions() -> std::uint8_t*
+    {
+        if (bm2dx::addr->MEASURE_PATCH == nullptr)
+            return nullptr;
+
+        // The measure draw loads X via [image base + index*4 + table RVA].
+        // Verify the load independently of the branch used to hide measure lines.
+        constexpr std::uint8_t opcode[] { 0x46, 0x8B, 0x84, 0x81 };
+        const auto* load = bm2dx::addr->MEASURE_PATCH + 0x27;
+        if (std::memcmp(load, opcode, sizeof(opcode)) != 0)
+            return nullptr;
+
+        std::uint32_t table_rva;
+        std::memcpy(&table_rva, load + sizeof(opcode), sizeof(table_rva));
+        auto* table = bm2dx::addr->PLAY_NOTE_POS + 0x80; // after the SP and DP note tables
+        return table - bm2dx::base == table_rva ? table : nullptr;
+    }
+
     static auto update_layout_positions() -> void
     {
         auto const sides = std::array { active_sides[0].load(), active_sides[1].load() };
@@ -175,10 +196,13 @@ namespace iidxtra::scratch_flip
         {
             positions.judgment.players[player] += shift[player];
             positions.field.single_play.players[player] += shift[player];
+            positions.measure_lines.players[player] += shift[player];
         }
 
         write(bm2dx::addr->PLAY_COVER_POS, positions.field.single_play);
         write(bm2dx::addr->PLAY_JUDGE_POS, positions.judgment);
+        if (measure_line_positions != nullptr)
+            write(measure_line_positions, positions.measure_lines);
 
         for (auto* table : { &positions.indicators.combined, &positions.indicators.keys,
                             &positions.indicators.scratch })
@@ -415,6 +439,12 @@ namespace iidxtra::scratch_flip
                     sizeof(native_positions.indicators));
         std::memcpy(&native_positions.field, bm2dx::addr->PLAY_COVER_POS,
                     sizeof(native_positions.field));
+        measure_line_positions = find_measure_line_positions();
+        if (measure_line_positions != nullptr)
+            std::memcpy(&native_positions.measure_lines, measure_line_positions,
+                        sizeof(native_positions.measure_lines));
+        else
+            log::init("[Scratch Flip] Could not locate measure line positions; they will not move.");
 
         // Install hooks.
         auto const create_result = MH_CreateHook(bm2dx::addr->PLAY_LAYER_CREATE,
