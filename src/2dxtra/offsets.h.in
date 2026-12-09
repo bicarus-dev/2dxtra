@@ -167,6 +167,7 @@ struct offsets
     std::uint8_t* PLAY_NOTE_POS;         // notes and scratches positions
     std::uint8_t* PLAY_BEAM_POS;         // key beam positions
     std::uint8_t* PLAY_EFFECT_POS;       // bomb positions
+    std::uint8_t* PLAY_NOTE_PREVIEW_POS = nullptr; // KOKOKARA START note preview X positions
     std::uint8_t* PLAY_JUDGE_POS;        // judge and combo positions
     std::uint8_t* PLAY_FS_POSITIONS;     // combined/keys/scratch tables, 128 bytes each
     std::uint8_t* PLAY_RED_LINE_STATE;   // four X anchors followed by native initialization flags

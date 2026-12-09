@@ -71,6 +71,7 @@ namespace iidxtra::scratch_flip
         single_play_lanes notes;
         single_play_lanes beams;
         single_play_lanes effects;
+        single_play_lanes note_preview;
         player_positions judgment;
         indicator_position_block indicators;
         play_field_positions field;
@@ -172,7 +173,7 @@ namespace iidxtra::scratch_flip
             shift[player] = sides[player] ? outer_edge_offset(player) : 0;
 
         auto positions = native_positions;
-        for (auto* lanes : { &positions.notes, &positions.beams, &positions.effects })
+        for (auto* lanes : { &positions.notes, &positions.beams, &positions.effects, &positions.note_preview })
         {
             // SP contains 1P then 2P, each ordered keys 1-7 then scratch; DP follows untouched.
             for (auto player = 0; player < 2; ++player)
@@ -190,6 +191,8 @@ namespace iidxtra::scratch_flip
         write(bm2dx::addr->PLAY_NOTE_POS, positions.notes);
         write(bm2dx::addr->PLAY_BEAM_POS, positions.beams);
         write(bm2dx::addr->PLAY_EFFECT_POS, positions.effects);
+        if (bm2dx::addr->PLAY_NOTE_PREVIEW_POS != nullptr)
+            write(bm2dx::addr->PLAY_NOTE_PREVIEW_POS, positions.note_preview);
 
         // Full-field overlays move outward but do not follow the scratch/key rearrangement.
         for (auto player = 0; player < 2; ++player)
@@ -426,6 +429,11 @@ namespace iidxtra::scratch_flip
                     sizeof(native_positions.beams));
         std::memcpy(&native_positions.effects, bm2dx::addr->PLAY_EFFECT_POS,
                     sizeof(native_positions.effects));
+        if (bm2dx::addr->PLAY_NOTE_PREVIEW_POS != nullptr)
+            std::memcpy(&native_positions.note_preview, bm2dx::addr->PLAY_NOTE_PREVIEW_POS,
+                        sizeof(native_positions.note_preview));
+        else
+            log::init("[Scratch Flip] Note preview positions are unavailable; they will not move.");
         std::memcpy(&native_positions.judgment, bm2dx::addr->PLAY_JUDGE_POS,
                     sizeof(native_positions.judgment));
         std::memcpy(&native_positions.indicators, bm2dx::addr->PLAY_FS_POSITIONS,
