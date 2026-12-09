@@ -165,6 +165,7 @@ versions.push_back({
     .PLAY_NOTE_POS            = base + 0x1065550, // notes and scratches positions
     .PLAY_BEAM_POS            = base + 0x107dce0, // key beam positions
     .PLAY_EFFECT_POS          = base + 0x107d0c0, // bomb positions
+    .PLAY_NOTE_PREVIEW_POS    = base + 0x107d4d0,
     .PLAY_JUDGE_POS           = base + 0x107e248, // judge and combo positions
     .PLAY_FS_POSITIONS        = base + 0x107e3f0, // combined/keys/scratch positions: three consecutive 128-byte tables
     .PLAY_RED_LINE_STATE      = base + 0xabaaec0, // four X anchors, then initialization flags at +0x10; height at +0x14 is untouched
