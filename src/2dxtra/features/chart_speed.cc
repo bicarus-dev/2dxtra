@@ -78,6 +78,23 @@ namespace iidxtra::chart_speed
 
 	using get_sound_entry_fn = sound_entry_t* (*)(int);
 
+    auto describe_song_voice(unsigned sample) -> std::optional<song_voice>
+    {
+        const auto* bank = reinterpret_cast<get_sound_entry_fn>(bm2dx::addr->GET_SOUND_ENTRY_FN)(2);
+        if (!bank || !bank->data || !bank->data_end || !sample)
+            return {};
+        const auto* blocks = static_cast<const sound_block_t*>(bank->data);
+        if (sample > static_cast<size_t>(static_cast<const sound_block_t*>(bank->data_end) - blocks))
+            return {};
+        auto* voice = static_cast<std::uint8_t*>(blocks[sample - 1].voice);
+        if (!voice) return {};
+        const auto* wave = *reinterpret_cast<wave_data_t**>(voice + 0x50);
+        if (!wave || !wave->fmt_ptr || !wave->fmt_ptr->nBlockAlign || !wave->fmt_ptr->nSamplesPerSec)
+            return {};
+        return song_voice {voice, *reinterpret_cast<unsigned*>(voice + 0x6c),
+            wave->fmt_ptr->nSamplesPerSec, wave->pcm_bytes / wave->fmt_ptr->nBlockAlign};
+    }
+
 	// Current chart speed multiplier; 1.00 = stock behavior
 	float rate = 1.0f;
 

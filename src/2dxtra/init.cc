@@ -35,6 +35,7 @@
 #include "features/unrandomizer.h"
 #include "features/play_option.h"
 #include "features/autoretry.h"
+#include "features/practice.h"
 #include "features/chart_speed.h"
 #include "features/play_visuals.h"
 #include "features/color_filter.h"
@@ -93,6 +94,7 @@ namespace iidxtra
         custom_audio::install_hook();
         result_backgrounds::install_hook();
         gauge::install_hook();
+        practice::install();
         gauge_percent::install_hook();
         note_colors::install_hook();
         long_note::install_hook();
@@ -125,6 +127,7 @@ namespace iidxtra
 		// Free stock score storage.
         audio_balance::shutdown();
         custom_audio::shutdown();
+        practice::shutdown();
         gauge::shutdown();
         gauge_percent::shutdown();
         note_colors::shutdown();

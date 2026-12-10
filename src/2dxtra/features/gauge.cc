@@ -8,6 +8,7 @@
 #include "gauge.h"
 #include "gauge_render.h"
 #include "gauge_rules.h"
+#include "practice.h"
 #include "../log.h"
 
 namespace iidxtra::gauge
@@ -251,6 +252,22 @@ namespace iidxtra::gauge
             return selected;
         }
 
+        auto override_block(native_options& current, unsigned player, native_gauge base, int percent) -> void
+        {
+            const auto index = double_play ? 2u : player;
+            auto& block = current.blocks[index];
+            attempts[player].saved = {&current, index, block.normal_gauge, block.special, block.starting_percent};
+            // Use native failure rules without Dan practice's shared clear-mode flag.
+            block.special = 0;
+            block.normal_gauge = static_cast<int>(base);
+            block.starting_percent = percent;
+        }
+
+        auto apply_delta(unsigned player, int delta) -> void
+        {
+            reinterpret_cast<std::intptr_t (*)(unsigned, int)>(bm2dx::addr->GAUGE_APPLY_DELTA)(player, delta);
+        }
+
         auto apply_options(native_options& current, const std::array<bool, 2>& selected,
                            const std::array<player_options, 2>& selection,
                            const std::array<std::optional<int>, 2>& carry) -> void
@@ -273,20 +290,14 @@ namespace iidxtra::gauge
                     attempt.options = selection[player];
                 }
 
-                const auto block_index = double_play ? 2u : player;
-                auto& block = current.blocks[block_index];
-                attempt.saved = {&current, block_index, block.normal_gauge, block.special, block.starting_percent};
-
-                // Use native clear/failure rules without Dan practice's shared clear-mode flag.
-                block.special = 0;
-                block.normal_gauge = static_cast<int>(definition->base);
-                block.starting_percent = definition->starting_percent;
-                if (is_dan(attempt.options.mode))
+                int percent = definition->starting_percent;
+                if (is_dan(selection[player].mode))
                 {
-                    block.starting_percent = attempt.options.dan_start_percent;
-                    if (attempt.options.dan_keep)
-                        block.starting_percent = carry[player].value_or(block.starting_percent);
+                    percent = selection[player].dan_start_percent;
+                    if (selection[player].dan_keep)
+                        percent = carry[player].value_or(percent);
                 }
+                override_block(current, player, definition->base, percent);
             }
         }
 
@@ -318,6 +329,36 @@ namespace iidxtra::gauge
             if (!state)
                 return reset_hook.call<std::intptr_t>();
             const auto current = options();
+            if (const auto setup = practice::starting_gauge())
+            {
+                if (!current)
+                {
+                    practice::reject("The game has no gauge options for this run.");
+                    return reset_hook.call<std::intptr_t>();
+                }
+                const unsigned player = state->p1_active ? 0u : 1u;
+                if (setup->dan)
+                {
+                    selection = {};
+                    selection[player].mode = type::Dan;
+                    selection[player].dan_start_percent = setup->percent;
+                    apply_options(*current, select_players(*state, selection), selection, {});
+                }
+                else
+                    override_block(*current, player, setup->base, setup->percent);
+                const auto result = reset_hook.call<std::intptr_t>();
+                if (reinterpret_cast<void* const*>(bm2dx::addr->GAUGE_SPECIAL_STATE)[2 * player])
+                {
+                    practice::reject("A native event gauge is active.");
+                    disable_play();
+                    return reset_hook.call<std::intptr_t>();
+                }
+                const int initial = setup->percent * 50;
+                apply_delta(player, initial - values()[player].value);
+                if (values()[player].value != initial)
+                    practice::reject("The game did not accept the requested starting gauge.");
+                return result;
+            }
             const auto selected = select_players(*state, selection);
             const bool special = selected[0] || selected[1];
             if (special)
@@ -355,8 +396,7 @@ namespace iidxtra::gauge
                 {
                     const int initial = current->blocks[double_play ? 2 : player].starting_percent * 50;
                     // Native Normal/Easy starts at 22%; custom gauges also have their own start/KEEP.
-                    reinterpret_cast<std::intptr_t (*)(unsigned, int)>(bm2dx::addr->GAUGE_APPLY_DELTA)(
-                        player, initial - values()[player].value);
+                    apply_delta(player, initial - values()[player].value);
                 }
             return result;
         }
@@ -441,11 +481,6 @@ namespace iidxtra::gauge
                 erosion.end_tick = calculation->end_tick;
             }
             return result;
-        }
-
-        auto apply_delta(unsigned player, int delta) -> void
-        {
-            reinterpret_cast<std::intptr_t (*)(unsigned, int)>(bm2dx::addr->GAUGE_APPLY_DELTA)(player, delta);
         }
 
         auto judgment(int player, int judge) -> void

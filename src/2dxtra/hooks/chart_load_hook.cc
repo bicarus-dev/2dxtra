@@ -8,6 +8,7 @@
 #include "../features/chart_speed.h"
 #include "../features/chart_loader.h"
 #include "../features/gauge.h"
+#include "../features/practice.h"
 #include "../features/scratch_swap.h"
 #include "../features/cn_transformer.h"
 #include "chart_load_hook.h"
@@ -54,6 +55,8 @@ namespace iidxtra::chart_load_hook
 			cn_transformer::mutate(next_player_id, events);
 			chart_speed::mutate(next_player_id, events);
 		}
+        if (result)
+            practice::chart(next_player_id, events);
         gauge::capture_chart(next_player_id, events);
 
 		// A mutator that dropped events has to leave the tail zeroed rather

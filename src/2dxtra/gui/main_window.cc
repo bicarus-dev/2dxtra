@@ -20,6 +20,7 @@
 #include "../features/gauge.h"
 #include "../features/gauge_percent.h"
 #include "../features/autoplay.h"
+#include "../features/practice.h"
 #include "../features/regular_speed.h"
 #include "../features/chart_speed.h"
 #include "../features/keysound_switch.h"
@@ -162,6 +163,7 @@ namespace iidxtra::gui::main_window
 
                 if (ImGui::CollapsingHeader("Modifiers", ImGuiTreeNodeFlags_DefaultOpen))
                 {
+                    practice::render_modifier();
                 	// Un-randomizer
                 	{
                 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, -5.0f));

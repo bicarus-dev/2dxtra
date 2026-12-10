@@ -4,6 +4,7 @@
 #include "../features/timing_histogram.h"
 #include "../features/live_timing.h"
 #include "../features/gauge.h"
+#include "../features/practice.h"
 #include "../features/song_end_shutter.h"
 #include "../features/result_backgrounds.h"
 #include "chart_load_hook.h"
@@ -41,6 +42,7 @@ namespace iidxtra::stage_result_hook
 
 	auto stage_result_hook_fn(void* a1) -> std::uint8_t
 	{
+        practice::end_session();
         gauge::finish_play();
         live_timing::end_play();
         song_end_shutter::end_play();
