@@ -37,6 +37,14 @@ struct offsets
     std::uint8_t* TEXTURE_UNREGISTER_FN = nullptr;
     std::uint8_t* GRAPHIC_BIND_TEXTURE_FN = nullptr;
     std::uint8_t* LOAD_CHART_FN_B;          // reads one .1 chart into the scratch buffer
+    std::uint8_t* PRACTICE_BGM_ENQUEUE = nullptr;
+    std::uint8_t* PRACTICE_QUEUE_CALL = nullptr;
+    std::uint8_t* PRACTICE_VOICE_STARTED = nullptr;
+    std::uint8_t* PRACTICE_SYNC_POSITION = nullptr;
+    std::uint8_t* PRACTICE_PLAY_COMPLETE = nullptr;
+    std::uint8_t* PRACTICE_RETRY_DECISION = nullptr;
+    std::uint8_t* PRACTICE_RETRY_BRANCH = nullptr;
+    std::uint8_t* PRACTICE_LEAVE_BRANCH = nullptr;
     std::uint8_t* LOAD_CHART_FN_A;          // outer loader; knows which player is loading
     std::uint8_t* CHART_ANALYZE_FN;         // chart load + analyze pass run during boot
     std::uint8_t* CHART_ANALYZE_RESULT;     // instruction after the chart read (rax = bytes, rdi = buffer)

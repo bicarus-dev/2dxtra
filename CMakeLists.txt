@@ -106,6 +106,8 @@ set(SOURCE_FILES
     src/2dxtra/features/timing_histogram.cc
     src/2dxtra/features/live_timing.cc
     src/2dxtra/features/autoretry.cc
+    src/2dxtra/features/practice.cc
+    src/2dxtra/features/practice_chart.cc
     res/2dxtra.def
     res/2dxtra.rc
 )

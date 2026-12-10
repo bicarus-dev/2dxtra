@@ -13,6 +13,7 @@
 #include "../input.h"
 #include "../settings.h"
 #include "../features/chart_speed.h"
+#include "../features/practice.h"
 #include "../hooks/renderer_hook.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -129,7 +130,7 @@ namespace iidxtra::gui
     auto begin() -> void
     {
         auto& io = ImGui::GetIO();
-        io.MouseDrawCursor = visible;
+        io.MouseDrawCursor = visible || practice::window_open();
 
         if (visible && input_enabled)
         {
@@ -159,6 +160,7 @@ namespace iidxtra::gui
         gauge_percent::render();
         chart_speed::render_progress();
 		log_window::render();
+        practice::render();
 
 		if (visible)
 			main_window::render();
@@ -172,8 +174,24 @@ namespace iidxtra::gui
             wndproc_initialized = true;
         }
 
-        if (!visible)
+        static bool backspace_down = false;
+        if (!visible && !practice::window_open())
+        {
+            backspace_down = false;
             return;
+        }
+
+        if (msg == WM_KEYDOWN && wparam == VK_BACK)
+            backspace_down = true;
+        else if ((msg == WM_KEYUP && wparam == VK_BACK) || msg == WM_KILLFOCUS)
+            backspace_down = false;
+        else if (msg == WM_CHAR && wparam == '\b' && !backspace_down && ImGui::GetIO().WantTextInput)
+        {
+            // spice2x can forward WM_CHAR without the key messages ImGui uses for deletion.
+            ImGui::GetIO().AddKeyEvent(ImGuiKey_Backspace, true);
+            ImGui::GetIO().AddKeyEvent(ImGuiKey_Backspace, false);
+            return;
+        }
 
         ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam);
     }

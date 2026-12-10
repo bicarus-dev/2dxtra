@@ -20,4 +20,6 @@ namespace iidxtra::chart_speed
 	auto render_progress() -> void;
 	auto mutate(std::uint8_t player, std::vector<bm2dx::chart_event_t>& buffer) -> void;
 	auto install_hook() -> void;
+    struct song_voice { void* voice; unsigned group; unsigned rate; std::uint64_t frames; };
+    auto describe_song_voice(unsigned sample) -> std::optional<song_voice>;
 }
