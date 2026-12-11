@@ -76,9 +76,9 @@ namespace iidxtra::practice
             {
                 const int tail = e.offset + static_cast<std::uint16_t>(e.value);
                 if (e.value && e.offset < start && tail >= start)
-                    return "A hold crosses the start. Choose an earlier first measure.";
+                    return "A charge note crosses the start measure; pick an earlier first measure.";
                 if (e.value && e.offset >= start && e.offset < stop && tail >= stop)
-                    return "A hold crosses the end. Choose a later last measure.";
+                    return "A charge note continues past your last measure. Choose a later last measure.";
                 if (e.offset < start || e.offset >= stop) continue;
                 // The raw NOTE_COUNT counts heads; native analysis adds CN tails.
                 ++counts[type % 2];

@@ -2,6 +2,7 @@
 
 #include "game.h"
 #include "database.h"
+#include <atomic>
 #include <optional>
 #include <unordered_map>
 
@@ -28,7 +29,7 @@ namespace iidxtra::chart_set
 
 	// whether we can currently switch chart sets
 	// enabled in music select, disabled during gameplay
-	extern bool switch_enabled;
+	extern std::atomic_bool switch_enabled;
 
 	// minimal representation of music_data.bin
 	extern chart_set_t stock;

@@ -14,7 +14,7 @@ namespace iidxtra::color_filter
         Microsoft::WRL::ComPtr<ID3DBlob> shader_bytecode;
         Microsoft::WRL::ComPtr<IDirect3DPixelShader9> color_shader;
         IDirect3DDevice9* shader_device = nullptr;
-        std::string compilation_error;
+        bool compilation_failed = false;
 
         struct filter_state
         {
@@ -31,55 +31,59 @@ namespace iidxtra::color_filter
             else
                 log::print("[Color Filter] {}", message);
         }
+    }
 
-        auto get_shader(IDirect3DDevice9* device, const parameters* color) -> IDirect3DPixelShader9*
+    auto ready(IDirect3DDevice9* device) -> bool
+    {
+        return color_shader && shader_device == device;
+    }
+
+    auto prepare(IDirect3DDevice9* device) -> void
+    {
+        if (ready(device) || compilation_failed)
+            return;
+
+        // compile the game's source once, independently of native shader initialization.
+        if (!shader_bytecode)
         {
-            // Native initialization can stop at a broken, unrelated shader before reaching HLS.
-            // Compile the game's HLS source independently and keep ownership of our shader.
-            if (!shader_bytecode && compilation_error.empty())
+            const auto* source = reinterpret_cast<const char*>(bm2dx::addr->HLS_SHADER_SOURCE);
+            if (!source)
             {
-                const auto* source = reinterpret_cast<const char*>(bm2dx::addr->HLS_SHADER_SOURCE);
-                if (!source)
-                    compilation_error = "Colorization shader source is unavailable for this game build.";
-                else
-                {
-                    Microsoft::WRL::ComPtr<ID3DBlob> errors;
-                    const auto result = D3DCompile(source, std::strlen(source), "IIDX HLS", nullptr, nullptr,
-                        "HSVPixelShader", "ps_2_b", 0, 0, shader_bytecode.GetAddressOf(), errors.GetAddressOf());
-                    if (FAILED(result))
-                        compilation_error = fmt::format("Cannot compile colorization shader ({:#010x}): {}",
-                            static_cast<unsigned>(result),
-                            errors ? static_cast<const char*>(errors->GetBufferPointer()) : "No compiler details.");
-                }
+                compilation_failed = true;
+                log::print("[Color Filter] Shader source unavailable; using native colors.");
+                return;
             }
-            if (!compilation_error.empty())
+
+            Microsoft::WRL::ComPtr<ID3DBlob> errors;
+            const auto result = D3DCompile(source, std::strlen(source), "IIDX HLS", nullptr, nullptr,
+                "HSVPixelShader", "ps_2_b", 0, 0, shader_bytecode.GetAddressOf(), errors.GetAddressOf());
+            if (FAILED(result))
             {
-                report(color, compilation_error);
-                return nullptr;
+                compilation_failed = true;
+                log::print("[Color Filter] Cannot compile shader ({:#010x}): {}",
+                    static_cast<unsigned>(result),
+                    errors ? static_cast<const char*>(errors->GetBufferPointer()) : "No compiler details.");
+                return;
             }
-            if (shader_device != device || !color_shader)
-            {
-                color_shader.Reset();
-                shader_device = nullptr;
-                const auto result = device->CreatePixelShader(
-                    static_cast<const DWORD*>(shader_bytecode->GetBufferPointer()), color_shader.GetAddressOf());
-                if (FAILED(result))
-                {
-                    report(color, fmt::format("Cannot create colorization shader ({:#010x}).",
-                        static_cast<unsigned>(result)));
-                    return nullptr;
-                }
-                // D3D9 pixel shaders survive Reset; recreate only when the device changes.
-                shader_device = device;
-            }
-            return color_shader.Get();
         }
+
+        // D3D9 shaders survive Reset, but a replacement device needs its own shader.
+        color_shader.Reset();
+        shader_device = nullptr;
+        const auto result = device->CreatePixelShader(
+            static_cast<const DWORD*>(shader_bytecode->GetBufferPointer()), color_shader.GetAddressOf());
+        if (FAILED(result))
+        {
+            log::print("[Color Filter] Cannot create shader ({:#010x}); using native colors.",
+                static_cast<unsigned>(result));
+            return;
+        }
+        shader_device = device;
     }
 
     auto begin_color_filter(IDirect3DDevice9* device, const parameters* color) -> void
     {
-        auto* shader = get_shader(device, color);
-        if (!shader)
+        if (!ready(device))
             return;
 
         auto result = device->GetPixelShader(&previous_filter.shader);
@@ -106,7 +110,7 @@ namespace iidxtra::color_filter
             for (unsigned i = 0; i < 4; ++i)
                 constants[0][i] = previous_filter.constants[0][i];
 
-        result = device->SetPixelShader(shader);
+        result = device->SetPixelShader(color_shader.Get());
         if (SUCCEEDED(result))
             result = device->SetPixelShaderConstantF(0, &constants[0][0], 5);
         if (FAILED(result))
@@ -144,6 +148,6 @@ namespace iidxtra::color_filter
         color_shader.Reset();
         shader_device = nullptr;
         shader_bytecode.Reset();
-        compilation_error.clear();
+        compilation_failed = false;
     }
 }

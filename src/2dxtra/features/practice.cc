@@ -24,6 +24,7 @@ namespace iidxtra::practice
         enum class phase { idle, armed, playing, stopping };
         std::atomic state {phase::idle};
         std::atomic_bool installed, visible, repeat;
+        bool focus_requested = false;
         std::mutex mutex;
         measure_range draft, next_range;
         struct gauge_choice { const char* name; gauge::native_gauge base; bool dan = false; };
@@ -44,6 +45,14 @@ namespace iidxtra::practice
         auto in_run(phase current) -> bool
         {
             return current == phase::playing || current == phase::stopping;
+        }
+
+        auto reset_session() -> void
+        {
+            state = phase::idle;
+            pending_audio = false;
+            history.clear();
+            sync_age = 0;
         }
 
         auto unavailable_reason() -> const char*
@@ -116,8 +125,9 @@ namespace iidxtra::practice
 
     auto reject(const char* reason) -> void
     {
-        log::print("[Practice] {}", reason);
         const std::lock_guard lock(mutex);
+        if (state == phase::idle || state == phase::stopping) return;
+        log::print("[Practice] {}", reason);
         error_message = reason;
         state = phase::stopping;
         visible = true;
@@ -138,8 +148,13 @@ namespace iidxtra::practice
         {
             const std::lock_guard lock(mutex);
             if (state == phase::idle) return;
+            if (state == phase::stopping)
+            {
+                // A new chart can load without going through select or results.
+                reset_session();
+                return;
+            }
             score_invalidator_hook::invalidate(player);
-            if (state == phase::stopping) return;
             state = phase::playing;
             range = next_range;
         }
@@ -159,10 +174,7 @@ namespace iidxtra::practice
     auto end_session() -> void
     {
         const std::lock_guard lock(mutex);
-        state = phase::idle;
-        pending_audio = false;
-        history.clear();
-        sync_age = 0;
+        reset_session();
     }
 
     auto window_open() -> bool { return visible.load(); }
@@ -175,20 +187,23 @@ namespace iidxtra::practice
     auto render_modifier() -> void
     {
         if (!installed) return;
-        bool enabled = window_open();
         ImGui::TextUnformatted("Practice");
         ImGui::SameLine(285);
-        if (ImGui::Checkbox("Enable##Practice", &enabled))
+        if (ImGui::Button("Open Practice"))
         {
-            const std::lock_guard lock(mutex);
-            if (!enabled) request_exit();
-            visible = enabled;
+            visible = true;
+            focus_requested = true;
         }
     }
 
     auto render() -> void
     {
         if (!visible) return;
+        if (std::exchange(focus_requested, false))
+        {
+            ImGui::SetNextWindowCollapsed(false);
+            ImGui::SetNextWindowFocus();
+        }
         bool open = true;
         if (ImGui::Begin("IIDX Practice", state == phase::idle ? &open : nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -285,9 +300,14 @@ namespace iidxtra::practice
             // This state runs after native end-of-attempt cleanup and its
             // short transition delay. Use the same entry as manual quick retry.
             const auto current = state.load();
-            if (in_run(current))
-                c.rip = reinterpret_cast<std::uintptr_t>(repeat && current == phase::playing ?
-                    bm2dx::addr->PRACTICE_RETRY_BRANCH : bm2dx::addr->PRACTICE_LEAVE_BRANCH);
+            if (!in_run(current)) return;
+            if (repeat && current == phase::playing)
+                c.rip = reinterpret_cast<std::uintptr_t>(bm2dx::addr->PRACTICE_RETRY_BRANCH);
+            else
+            {
+                c.rip = reinterpret_cast<std::uintptr_t>(bm2dx::addr->PRACTICE_LEAVE_BRANCH);
+                end_session();
+            }
         });
         if (!bgm || std::ranges::any_of(hooks, [](const auto& h) { return !h; }))
         {
