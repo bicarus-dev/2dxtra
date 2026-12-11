@@ -24,6 +24,7 @@ namespace iidxtra::practice
         enum class phase { idle, armed, playing, stopping };
         std::atomic state {phase::idle};
         std::atomic_bool installed, visible, repeat;
+        bool focus_requested = false;
         std::mutex mutex;
         measure_range draft, next_range;
         struct gauge_choice { const char* name; gauge::native_gauge base; bool dan = false; };
@@ -175,20 +176,23 @@ namespace iidxtra::practice
     auto render_modifier() -> void
     {
         if (!installed) return;
-        bool enabled = window_open();
         ImGui::TextUnformatted("Practice");
         ImGui::SameLine(285);
-        if (ImGui::Checkbox("Enable##Practice", &enabled))
+        if (ImGui::Button("Open Practice"))
         {
-            const std::lock_guard lock(mutex);
-            if (!enabled) request_exit();
-            visible = enabled;
+            visible = true;
+            focus_requested = true;
         }
     }
 
     auto render() -> void
     {
         if (!visible) return;
+        if (std::exchange(focus_requested, false))
+        {
+            ImGui::SetNextWindowCollapsed(false);
+            ImGui::SetNextWindowFocus();
+        }
         bool open = true;
         if (ImGui::Begin("IIDX Practice", state == phase::idle ? &open : nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
