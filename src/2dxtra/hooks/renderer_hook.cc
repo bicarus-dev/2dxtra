@@ -4,6 +4,8 @@
 #include <MinHook.h>
 #include <safetyhook.hpp>
 #include "renderer_hook.h"
+#include "../chart_set.h"
+#include "../features/color_filter.h"
 #include "../game.h"
 #include "../gui/gui.h"
 #include "../log.h"
@@ -93,6 +95,10 @@ namespace iidxtra::renderer_hook
         // OBS fixes its capture size on the first Present, which can occur during boot.
         // Keep the main backbuffer bound across both presentations, before the GUI is ready too.
         const scoped_present_target target(device);
+        // Acquire the native shader at boot or in selection scenes, never on a gameplay draw.
+        if (target.ready() && (!overlay_ready.load() || chart_set::switch_enabled))
+            color_filter::prepare(device);
+
         if (target.ready() && overlay_ready.load())
         {
             device_ptr = device;

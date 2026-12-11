@@ -37,6 +37,7 @@
 #include "features/autoretry.h"
 #include "features/chart_speed.h"
 #include "features/play_visuals.h"
+#include "features/color_filter.h"
 #include "features/scratch_flip.h"
 #include "features/hi_speed_reset.h"
 
@@ -133,6 +134,7 @@ namespace iidxtra
 
 		// Hooks that require extra setup.
         renderer_hook::uninstall_hook();
+        color_filter::shutdown();
 		card_out_hook::uninstall_hook();
 
 		database::close(db);

@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <d3d9.h>
+#include <wrl/client.h>
 #include "color_filter.h"
 #include "../game.h"
 #include "../log.h"
@@ -8,6 +9,10 @@ namespace iidxtra::color_filter
 {
     namespace
     {
+        Microsoft::WRL::ComPtr<IDirect3DPixelShader9> color_shader;
+        IDirect3DDevice9* shader_device = nullptr;
+        bool reported_unavailable = false;
+
         struct filter_state
         {
             IDirect3DPixelShader9* shader = nullptr;
@@ -25,15 +30,40 @@ namespace iidxtra::color_filter
         }
     }
 
-    auto begin_color_filter(IDirect3DDevice9* device, const parameters* color) -> void
+    auto ready(IDirect3DDevice9* device) -> bool
     {
+        return color_shader && shader_device == device;
+    }
+
+    auto prepare(IDirect3DDevice9* device) -> void
+    {
+        if (ready(device) || !bm2dx::addr->BM2D_RENDERER)
+            return;
+
+        // IIDX 33 owns the shader. Keep a reference only if it belongs to this device.
+        color_shader.Reset();
+        shader_device = nullptr;
         auto* renderer = reinterpret_cast<std::byte* (*)()>(bm2dx::addr->BM2D_RENDERER)();
         auto* shader = renderer ? *reinterpret_cast<IDirect3DPixelShader9**>(renderer + 98464) : nullptr;
-        if (!shader)
+        Microsoft::WRL::ComPtr<IDirect3DDevice9> owner;
+        if (!shader || FAILED(shader->GetDevice(owner.GetAddressOf())) || owner.Get() != device)
         {
-            report(color, "Native colorization shader is unavailable.");
+            // The game can publish its shader after its first Present.
+            if (!reported_unavailable)
+                log::print("[Color Filter] Native shader not ready; using native colors.");
+            reported_unavailable = true;
             return;
         }
+
+        color_shader = shader;
+        shader_device = device;
+        reported_unavailable = false;
+    }
+
+    auto begin_color_filter(IDirect3DDevice9* device, const parameters* color) -> void
+    {
+        if (!ready(device))
+            return;
 
         auto result = device->GetPixelShader(&previous_filter.shader);
         if (SUCCEEDED(result))
@@ -59,7 +89,7 @@ namespace iidxtra::color_filter
             for (unsigned i = 0; i < 4; ++i)
                 constants[0][i] = previous_filter.constants[0][i];
 
-        result = device->SetPixelShader(shader);
+        result = device->SetPixelShader(color_shader.Get());
         if (SUCCEEDED(result))
             result = device->SetPixelShaderConstantF(0, &constants[0][0], 5);
         if (FAILED(result))
@@ -90,5 +120,12 @@ namespace iidxtra::color_filter
         using filter_fn = void (*)(IDirect3DDevice9*, const parameters*);
         using set_filter_fn = std::intptr_t (*)(void*, filter_fn, filter_fn, const parameters*);
         reinterpret_cast<set_filter_fn>(vtable[36])(sprite, begin_color_filter, end_color_filter, color);
+    }
+
+    auto shutdown() -> void
+    {
+        color_shader.Reset();
+        shader_device = nullptr;
+        reported_unavailable = false;
     }
 }

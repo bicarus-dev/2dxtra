@@ -21,7 +21,10 @@ namespace iidxtra::color_filter
         bool clear_additive = false;
     };
 
+    auto prepare(IDirect3DDevice9* device) -> void;
+    auto ready(IDirect3DDevice9* device) -> bool;
     auto begin_color_filter(IDirect3DDevice9* device, const parameters* color) -> void;
     auto end_color_filter(IDirect3DDevice9* device, const parameters* color) -> void;
     auto apply(void* sprite, const parameters* color) -> void;
+    auto shutdown() -> void;
 }

@@ -274,12 +274,16 @@ namespace iidxtra::note_colors
                 return;
             }
 
+            // Leave the native batch intact if this device has no prepared shader.
+            auto* device = reinterpret_cast<IDirect3DDevice9*>(ctx.rcx);
+            if (!color_filter::ready(device))
+                return;
+
             const auto& colors = batch_filters[player];
             if (std::none_of(colors.begin(), colors.begin() + batch->count,
                             [](const auto* color) { return color != nullptr; }))
                 return;
 
-            auto* device = reinterpret_cast<IDirect3DDevice9*>(ctx.rcx);
             HRESULT result = D3D_OK;
             for (int first = 0; first < batch->count;)
             {
