@@ -160,6 +160,7 @@ versions.push_back({
     .PLAY_NOTE_POS            = base + 0x0f28890,
     .PLAY_BEAM_POS            = base + 0x0f3ffd0,
     .PLAY_EFFECT_POS          = base + 0x0f3f3b0,
+    .PLAY_NOTE_PREVIEW_POS    = base + 0x0f3f7c0,
     .PLAY_JUDGE_POS           = base + 0x0f40538,
     .PLAY_FS_POSITIONS        = base + 0x0f406e0, // combined, keys and scratch: three 128-byte tables
     .PLAY_RED_LINE_STATE      = base + 0xb3deee0, // four X anchors, initialization flags, then native height
@@ -177,4 +178,60 @@ versions.push_back({
     .CUSTOM_AUDIO_LAYER_GAIN  = base + 0x088d7a0,
     .CUSTOM_AUDIO_LOAD        = base + 0x09b2010,
     .CUSTOM_AUDIO_NAMES       = base + 0x0cd5330,
+
+    .GETRANK_RESP_FN          = base + 0x09f2540,
+    .GETRANKSUB_RESP_FN       = base + 0x09f32e0,
+    .CRATE_RESP_FN            = base + 0x09f1f60,
+    .QUEUE_NOSAVE_FN          = base + 0x04dabb0,
+    .NOSAVE_REQ_FN            = base + 0x09f3de0,
+    .NOSAVE_RESP_FN           = base + 0x09f3dd0,
+    .NOSAVE_COMPLETE_FN       = base + 0x04bbfb0,
+    .QUEUE_APPOINT_FN         = base + 0x04d9d40,
+    .APPOINT_REQ_FN           = base + 0x09f1b70,
+    .XRPC_READ_ATTR_FN        = base + 0x09d5f20,
+    .XRPC_READ_STR_ATTR_FN    = base + 0x09d6130,
+    .XRPC_WRITE_INT_ATTR_FN   = base + 0x09d5e50,
+    .GET_PLAYER_SCORE_FN      = base + 0x04c7140,
+    .GET_RIVAL_SCORE_FN       = base + 0x04caf80,
+    .GET_SUB_RIVAL_SCORE_FN   = base + 0x04cc860,
+    .GET_STORE_TOP_FN         = base + 0x04cb800,
+    .GET_CLEAR_RATE_FN        = base + 0x04c36e0,
+    .GET_FC_RATE_FN           = base + 0x04c5420,
+    .GET_HC_RATE_FN           = base + 0x04c58b0,
+    .GET_EXH_RATE_FN          = base + 0x04c4ec0,
+    .IS_BATTLE_MODE_FN        = base + 0x07b77c0,
+    .BATTLE_SCORE_DISPLAY_RETURNS = {
+        base + 0x07b2b17, // Music Select DJ level
+        base + 0x07b2c22, // Music Select player score/rank summary
+        base + 0x07b2de6, // Music Select player clear lamp
+        base + 0x07b31e7, // Music Select rival score/rank summary
+        base + 0x07b3326, // Music Select rival clear lamp
+        base + 0x07b33d5, // Music Select player EX score
+        base + 0x07b36b0, // Music Select target score/rank
+        base + 0x072a2ee, // Music Select pacemaker rival compare
+        base + 0x072a65e, // Music Select pacemaker rival availability
+        base + 0x074adaf, // Music Select SCORE DATA panel visibility
+        base + 0x074a03f, // Music Select score/rival subpanel visibility
+        base + 0x071d018, // Music Select shop_top_info visibility
+    },
+    .BATTLE_PACEMAKER_RETURNS = {
+        base + 0x095de5e, // music.appoint & pacemaker gate
+        base + 0x0824002, // play-scene pacemaker graph draw
+        base + 0x0824257, // play-scene target score diff display
+        base + 0x096e994, // pacemaker target/ghost availability
+        base + 0x083d2e8, // result-screen pacemaker target display
+        base + 0x084c084, // result-screen rival/shop ranking & info gate
+    },
+    .RESULT_MYBEST_INVALID_RETURN = base + 0x083da31, // Result MY BEST SCORE_INVALID_FN call
+    .RESULT_MYBEST_SCORE_RETURN   = base + 0x083d7c6, // Result MY BEST GET_PLAYER_SCORE_FN call
+    .RESULT_RIVAL_SCORE_RETURN    = base + 0x07553eb, // Rival ranking GET_PLAYER_SCORE_FN call
+    .RESULT_RIVAL_ENTRY_RETURN    = base + 0x075559b, // Rival ranking GET_RIVAL_SCORE_FN call
+    .RESULT_SUB_RIVAL_RETURN      = base + 0x0755645, // Rival ranking GET_SUB_RIVAL_SCORE_FN call
+    .RIVAL_RANK_CALC_FN           = base + 0x0755420, // Rival ranking table builder
+    .MSELECT_STORE_TOP_FN         = base + 0x071d040, // Music Select shop_top_info updater
+    .SCORE_DATA_CALC_FN           = base + 0x074abc0, // Music Select SCORE DATA calc
+    .MSELECT_GRADE_FN             = base + 0x07b2ad0, // Music Select wheel DJ level
+    .SCORE_CLASS_BORDER_FN        = base + 0x07b3680, // Music Select Score Class borders
+    .CALC_DJPT_FN                 = base + 0x074c3c0, // DJ points calc
+    .GET_RESULT_MISS_FN           = base + 0x084c530, // Result miss count (-1 if invalid)
 });

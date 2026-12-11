@@ -40,6 +40,7 @@
 #include "features/play_visuals.h"
 #include "features/color_filter.h"
 #include "features/scratch_flip.h"
+#include "features/nosave_scores.h"
 
 namespace iidxtra
 {
@@ -97,6 +98,7 @@ namespace iidxtra
         gauge_percent::install_hook();
         note_colors::install_hook();
         long_note::install_hook();
+        nosave_scores::install_hook();
 
 		settings::init(db);
 
@@ -131,6 +133,7 @@ namespace iidxtra
         note_colors::shutdown();
         key_release::shutdown();
         long_note::shutdown();
+        nosave_scores::shutdown();
 		score_set::uninit();
 
 		// Hooks that require extra setup.

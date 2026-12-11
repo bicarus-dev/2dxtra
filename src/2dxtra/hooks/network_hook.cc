@@ -7,6 +7,7 @@
 #include "../util/code_patch.h"
 #include "../hooks/chart_load_hook.h"
 #include "../hooks/score_invalidator_hook.h"
+#include "../features/nosave_scores.h"
 #include "network_hook.h"
 
 namespace iidxtra::network_hook
@@ -70,7 +71,9 @@ namespace iidxtra::network_hook
 			return result;
 		}
 
-		return reinterpret_cast<bool (*) ()>(original_music_reg_fn)();
+		nosave_scores::begin_reg_dispatch();
+		auto const result = reinterpret_cast<bool (*) ()>(original_music_reg_fn)();
+		return nosave_scores::finish_reg_dispatch(result);
 	}
 
     // separate hook solely for dealing with dan course result submissions

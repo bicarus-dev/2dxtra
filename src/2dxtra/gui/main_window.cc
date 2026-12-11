@@ -30,6 +30,7 @@
 #include "../features/fast_slow_display.h"
 #include "../features/timing_histogram.h"
 #include "../features/live_timing.h"
+#include "../features/nosave_scores.h"
 #include "../hooks/fast_slow_hook.h"
 
 namespace iidxtra::gui::main_window
@@ -790,6 +791,37 @@ namespace iidxtra::gui::main_window
                 		ImGui::PopStyleVar();
                 		ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f}, "Reset all options to default after card out");
                 	}
+
+                    {
+                        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, -5.0f));
+                        {
+                            ImGui::Text("Enable DOUBLE BATTLE scores");
+                            ImGui::SameLine(285);
+                            ImGui::BeginDisabled(!nosave_scores::available());
+                            ImGui::Checkbox("##EnableDoubleBattleScores", &nosave_scores::enabled);
+                            ImGui::EndDisabled();
+                        }
+                        ImGui::PopStyleVar();
+                        if (!nosave_scores::available())
+                        {
+                            ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f},
+                                "Unavailable for this game version");
+                        }
+                        else
+                        {
+                            auto const active = nosave_scores::is_active_for_player(0) ||
+                                                nosave_scores::is_active_for_player(1);
+                            auto const status = fmt::format(
+                                "Show DOUBLE BATTLE scores/rates & pacemaker ({}, {} scores, {} crates)",
+                                active ? "active" : "standby",
+                                nosave_scores::player_score_count(),
+                                nosave_scores::crate_count());
+                            ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f}, "%s", status.c_str());
+                            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 0.8f, 0.4f, 1.f));
+                            ImGui::TextWrapped("Warning: Enabling this on an unsupported server will not display score/rate data.");
+                            ImGui::PopStyleColor();
+                        }
+                    }
 
                     ImGui::Separator();
 

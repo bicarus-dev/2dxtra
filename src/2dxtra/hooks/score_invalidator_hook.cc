@@ -1,6 +1,10 @@
 #include <MinHook.h>
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
 #include "../log.h"
 #include "../game.h"
+#include "../features/nosave_scores.h"
 #include "score_invalidator_hook.h"
 
 namespace iidxtra::score_invalidator_hook
@@ -18,6 +22,13 @@ namespace iidxtra::score_invalidator_hook
 
     auto score_invalidator_hook_fn(std::uint32_t player, char a2) -> bool
     {
+		#ifdef _MSC_VER
+		// Allow Stage Result's MY BEST loader to display _ns MY BEST
+		// without affecting score submission or any other SCORE_INVALID_FN caller.
+		if (nosave_scores::allow_result_mybest(static_cast<int>(player), _ReturnAddress()))
+			return false;
+		#endif
+
 		// fail early if this score is already invalid
         if (reinterpret_cast<bool (*) (std::uint32_t, char)>(original_score_invalidator_fn)(player, a2))
 			return true;

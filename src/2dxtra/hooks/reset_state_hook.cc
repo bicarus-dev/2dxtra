@@ -31,6 +31,7 @@
 #include "../features/live_timing.h"
 #include "../features/key_release.h"
 #include "../features/song_end_shutter.h"
+#include "../features/nosave_scores.h"
 
 namespace iidxtra::reset_state_hook
 {
@@ -62,6 +63,7 @@ namespace iidxtra::reset_state_hook
         timing_histogram::reset();
         live_timing::reset();
         autoretry::reset();
+        nosave_scores::reset();
     }
 
 	auto reset_state_hook_fn(std::uint32_t a1) -> void*
@@ -83,6 +85,7 @@ namespace iidxtra::reset_state_hook
 		score_set::custom.clear();
 
 		score_set::clear_stock();
+		nosave_scores::clear_player_data(a1);
 
 		log::debug("Cleared score data");
 
