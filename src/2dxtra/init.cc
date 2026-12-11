@@ -129,13 +129,13 @@ namespace iidxtra
         gauge::shutdown();
         gauge_percent::shutdown();
         note_colors::shutdown();
-        color_filter::shutdown();
         key_release::shutdown();
         long_note::shutdown();
 		score_set::uninit();
 
 		// Hooks that require extra setup.
         renderer_hook::uninstall_hook();
+        color_filter::shutdown();
 		card_out_hook::uninstall_hook();
 
 		database::close(db);

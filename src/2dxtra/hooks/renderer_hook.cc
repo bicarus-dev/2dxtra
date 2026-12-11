@@ -4,6 +4,8 @@
 #include <MinHook.h>
 #include <safetyhook.hpp>
 #include "renderer_hook.h"
+#include "../chart_set.h"
+#include "../features/color_filter.h"
 #include "../game.h"
 #include "../gui/gui.h"
 #include "../log.h"
@@ -93,6 +95,20 @@ namespace iidxtra::renderer_hook
         // OBS fixes its capture size on the first Present, which can occur during boot.
         // Keep the main backbuffer bound across both presentations, before the GUI is ready too.
         const scoped_present_target target(device);
+        // prepare only at boot or in selection scenes, even if colors are currently disabled.
+        // a failed device creation may retry on the next visit, never on a gameplay draw.
+        static IDirect3DDevice9* attempted_device = nullptr;
+        if (!overlay_ready.load() || chart_set::switch_enabled)
+        {
+            if (target.ready() && attempted_device != device)
+            {
+                attempted_device = device;
+                color_filter::prepare(device);
+            }
+        }
+        else
+            attempted_device = nullptr;
+
         if (target.ready() && overlay_ready.load())
         {
             device_ptr = device;

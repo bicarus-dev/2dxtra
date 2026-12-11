@@ -3,7 +3,7 @@
 
 namespace iidxtra::chart_set
 {
-    auto switch_enabled = false;
+    std::atomic_bool switch_enabled = false;
 
 	auto stock = chart_set_t {};
 	auto custom = std::unordered_map<std::string, chart_set_t> {};
