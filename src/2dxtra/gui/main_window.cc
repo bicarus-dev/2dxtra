@@ -793,12 +793,13 @@ namespace iidxtra::gui::main_window
                 	}
 
                     {
-                        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, -5.0f));
+                        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 2.0f));
                         {
                             ImGui::Text("Enable DOUBLE BATTLE scores");
                             ImGui::SameLine(285);
                             ImGui::BeginDisabled(!nosave_scores::available());
-                            ImGui::Checkbox("##EnableDoubleBattleScores", &nosave_scores::enabled);
+                            if (ImGui::Checkbox("##EnableDoubleBattleScores", &nosave_scores::enabled))
+                                nosave_scores::reload_storage();
                             ImGui::EndDisabled();
                         }
                         ImGui::PopStyleVar();
@@ -811,15 +812,27 @@ namespace iidxtra::gui::main_window
                         {
                             auto const active = nosave_scores::is_active_for_player(0) ||
                                                 nosave_scores::is_active_for_player(1);
+                            auto const is_local = (nosave_scores::storage_mode == nosave_scores::STORAGE_LOCAL);
                             auto const status = fmt::format(
                                 "Show DOUBLE BATTLE scores/rates & pacemaker ({}, {} scores, {} crates)",
                                 active ? "active" : "standby",
                                 nosave_scores::player_score_count(),
                                 nosave_scores::crate_count());
                             ImGui::TextColored({0.5f, 0.5f, 0.5f, 1.f}, "%s", status.c_str());
-                            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 0.8f, 0.4f, 1.f));
-                            ImGui::TextWrapped("Warning: Enabling this on an unsupported server will not display score/rate data.");
-                            ImGui::PopStyleColor();
+
+                            ImGui::Text("DOUBLE BATTLE storage");
+                            ImGui::SameLine(285);
+                            ImGui::SetNextItemWidth(180);
+                            constexpr const char* storage_items[] = { "Local (SQLite)", "Server" };
+                            if (ImGui::Combo("##DoubleBattleStorage", &nosave_scores::storage_mode, storage_items, 2))
+                                nosave_scores::reload_storage();
+
+                            if (!is_local && !nosave_scores::is_server_supported())
+                            {
+                                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 0.8f, 0.4f, 1.f));
+                                ImGui::TextWrapped("Warning: No server _ns data detected. Switch to Local (SQLite) on unsupported servers.");
+                                ImGui::PopStyleColor();
+                            }
                         }
                     }
 

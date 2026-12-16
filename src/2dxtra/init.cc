@@ -98,7 +98,7 @@ namespace iidxtra
         gauge_percent::install_hook();
         note_colors::install_hook();
         long_note::install_hook();
-        nosave_scores::install_hook();
+        nosave_scores::install_hook(db);
 
 		settings::init(db);
 

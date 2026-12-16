@@ -63,7 +63,6 @@ namespace iidxtra::reset_state_hook
         timing_histogram::reset();
         live_timing::reset();
         autoretry::reset();
-        nosave_scores::reset();
     }
 
 	auto reset_state_hook_fn(std::uint32_t a1) -> void*
