@@ -108,6 +108,7 @@ set(SOURCE_FILES
     src/2dxtra/features/autoretry.cc
     src/2dxtra/features/practice.cc
     src/2dxtra/features/practice_chart.cc
+    src/2dxtra/features/nosave_scores.cc
     res/2dxtra.def
     res/2dxtra.rc
 )

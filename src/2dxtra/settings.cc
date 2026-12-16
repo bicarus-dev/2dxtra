@@ -27,6 +27,7 @@
 #include "features/live_timing.h"
 #include "features/timing_modifier.h"
 #include "features/unrandomizer.h"
+#include "features/nosave_scores.h"
 
 namespace iidxtra::settings
 {
@@ -52,6 +53,9 @@ namespace iidxtra::settings
     static auto for_each_setting(Action apply) -> void
     {
         apply("interface.menu_lock", gui::play_lock_state);
+        apply("nosave_scores.enabled", nosave_scores::enabled);
+        apply("nosave_scores.storage_mode", nosave_scores::storage_mode,
+            nosave_scores::STORAGE_LOCAL, nosave_scores::STORAGE_SERVER);
 
         #if FORCE_EVENT_MODE_ENABLED == 0
         apply("settings.event_mode", gui::config_event_mode);
@@ -259,6 +263,7 @@ namespace iidxtra::settings
         fast_slow_display::update();
         timing_histogram::update();
         live_timing::update();
+        nosave_scores::reload_storage();
     }
 
     auto save() -> bool
@@ -281,5 +286,6 @@ namespace iidxtra::settings
         #endif
 
         reset_state_hook::reset_options();
+        nosave_scores::reset();
     }
 }
