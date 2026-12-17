@@ -21,6 +21,19 @@ namespace iidxtra::color_filter
         };
         thread_local filter_state previous_filter;
 
+        auto belongs_to_device(IDirect3DPixelShader9* shader, IDirect3DDevice9* device) -> bool
+        {
+            Microsoft::WRL::ComPtr<IDirect3DDevice9> owner;
+            if (FAILED(shader->GetDevice(owner.GetAddressOf())))
+                return false;
+
+            // spice2x wraps the game device, but the shader returns the underlying device.
+            Microsoft::WRL::ComPtr<IUnknown> owner_identity, device_identity;
+            return SUCCEEDED(owner.As(&owner_identity)) &&
+                   SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&device_identity))) &&
+                   owner_identity.Get() == device_identity.Get();
+        }
+
         auto report(const parameters* color, const char* message) -> void
         {
             if (color->report)
@@ -45,8 +58,7 @@ namespace iidxtra::color_filter
         shader_device = nullptr;
         auto* renderer = reinterpret_cast<std::byte* (*)()>(bm2dx::addr->BM2D_RENDERER)();
         auto* shader = renderer ? *reinterpret_cast<IDirect3DPixelShader9**>(renderer + 98464) : nullptr;
-        Microsoft::WRL::ComPtr<IDirect3DDevice9> owner;
-        if (!shader || FAILED(shader->GetDevice(owner.GetAddressOf())) || owner.Get() != device)
+        if (!shader || !belongs_to_device(shader, device))
         {
             // The game can publish its shader after its first Present.
             if (!reported_unavailable)
