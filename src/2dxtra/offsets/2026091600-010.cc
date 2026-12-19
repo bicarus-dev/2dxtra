@@ -160,6 +160,7 @@ versions.push_back({
     .PLAY_NOTE_POS            = base + 0x1027890,
     .PLAY_BEAM_POS            = base + 0x103efd0,
     .PLAY_EFFECT_POS          = base + 0x103e3b0,
+    .PLAY_NOTE_PREVIEW_POS    = base + 0x103e7c0,
     .PLAY_JUDGE_POS           = base + 0x103f538,
     .PLAY_FS_POSITIONS        = base + 0x103f6e0,
     .PLAY_RED_LINE_STATE      = base + 0xb4def20,
