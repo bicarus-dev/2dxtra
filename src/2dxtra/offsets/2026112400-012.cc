@@ -178,4 +178,60 @@ versions.push_back({
     .CUSTOM_AUDIO_LAYER_GAIN  = base + 0x0887c80,
     .CUSTOM_AUDIO_LOAD        = base + 0x099d800,
     .CUSTOM_AUDIO_NAMES       = base + 0x0cbede0,
+
+    .GETRANK_RESP_FN          = base + 0x09e0d80,
+    .GETRANKSUB_RESP_FN       = base + 0x09e1b20,
+    .CRATE_RESP_FN            = base + 0x09e07a0,
+    .QUEUE_NOSAVE_FN          = base + 0x04cf730,
+    .NOSAVE_REQ_FN            = base + 0x09e2620,
+    .NOSAVE_RESP_FN           = base + 0x09e2610,
+    .NOSAVE_COMPLETE_FN       = base + 0x04b0b90,
+    .QUEUE_APPOINT_FN         = base + 0x04ce8c0,
+    .APPOINT_REQ_FN           = base + 0x09e03b0,
+    .XRPC_READ_ATTR_FN        = base + 0x09c1a80,
+    .XRPC_READ_STR_ATTR_FN    = base + 0x09c1c90,
+    .XRPC_WRITE_INT_ATTR_FN   = base + 0x09c19b0,
+    .GET_PLAYER_SCORE_FN      = base + 0x04bbd70,
+    .GET_RIVAL_SCORE_FN       = base + 0x04bfbb0,
+    .GET_SUB_RIVAL_SCORE_FN   = base + 0x04c14d0,
+    .GET_STORE_TOP_FN         = base + 0x04c0430,
+    .GET_CLEAR_RATE_FN        = base + 0x04b8450,
+    .GET_FC_RATE_FN           = base + 0x04ba030,
+    .GET_HC_RATE_FN           = base + 0x04ba4c0,
+    .GET_EXH_RATE_FN          = base + 0x04b9ad0,
+    .IS_BATTLE_MODE_FN        = base + 0x07a9eb0,
+    .BATTLE_SCORE_DISPLAY_RETURNS = {
+        base + 0x07a5207, // Music Select DJ level
+        base + 0x07a5312, // Music Select player score/rank summary
+        base + 0x07a54d6, // Music Select player clear lamp
+        base + 0x07a58d7, // Music Select rival score/rank summary
+        base + 0x07a5a16, // Music Select rival clear lamp
+        base + 0x07a5ac5, // Music Select player EX score
+        base + 0x07a5da0, // Music Select target score/rank
+        base + 0x071bb4e, // Music Select pacemaker rival compare
+        base + 0x071bebe, // Music Select pacemaker rival availability
+        base + 0x073c61f, // Music Select SCORE DATA panel visibility
+        base + 0x073b8af, // Music Select score/rival subpanel visibility
+        base + 0x070e878, // Music Select shop_top_info visibility
+    },
+    .BATTLE_PACEMAKER_RETURNS = {
+        base + 0x09489ce, // music.appoint & pacemaker gate
+        base + 0x081dc62, // play-scene pacemaker graph draw
+        base + 0x081deb7, // play-scene target score diff display
+        base + 0x0959504, // pacemaker target/ghost availability
+        base + 0x0836fa8, // result-screen pacemaker target display
+        base + 0x0845b14, // result-screen rival/shop ranking & info gate
+    },
+    .RESULT_MYBEST_INVALID_RETURN = base + 0x08376f1, // Result MY BEST SCORE_INVALID_FN call
+    .RESULT_MYBEST_SCORE_RETURN   = base + 0x0837486, // Result MY BEST GET_PLAYER_SCORE_FN call
+    .RESULT_RIVAL_SCORE_RETURN    = base + 0x0746deb, // Rival ranking GET_PLAYER_SCORE_FN call
+    .RESULT_RIVAL_ENTRY_RETURN    = base + 0x0746f9b, // Rival ranking GET_RIVAL_SCORE_FN call
+    .RESULT_SUB_RIVAL_RETURN      = base + 0x0747045, // Rival ranking GET_SUB_RIVAL_SCORE_FN call
+    .RIVAL_RANK_CALC_FN           = base + 0x0746e20, // Rival ranking table builder
+    .MSELECT_STORE_TOP_FN         = base + 0x070e8a0, // Music Select shop_top_info updater
+    .SCORE_DATA_CALC_FN           = base + 0x073c430, // Music Select SCORE DATA calc
+    .MSELECT_GRADE_FN             = base + 0x07a51c0, // Music Select wheel DJ level
+    .SCORE_CLASS_BORDER_FN        = base + 0x07a5d70, // Music Select Score Class borders
+    .CALC_DJPT_FN                 = base + 0x073dc30, // DJ points calc
+    .GET_RESULT_MISS_FN           = base + 0x0845fc0, // Result miss count (-1 if invalid)
 });
