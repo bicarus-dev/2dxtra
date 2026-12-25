@@ -11,6 +11,7 @@
 #include "features/autoplay.h"
 #include "features/autoretry.h"
 #include "features/chart_speed.h"
+#include "features/metronome.h"
 #include "features/cn_override.h"
 #include "features/cn_transformer.h"
 #include "features/fast_slow_display.h"
@@ -61,6 +62,10 @@ namespace iidxtra::settings
         apply("chart_speed.rate", chart_speed::rate, chart_speed::rate_min, chart_speed::rate_max);
         apply("chart_speed.previous", chart_speed::rate_previous, chart_speed::rate_min, chart_speed::rate_max);
         apply("chart_speed.pitch", chart_speed::pitch_follows_rate);
+        apply("metronome.enabled", metronome::settings.enabled);
+        apply("metronome.sound", metronome::settings.sound);
+        apply("metronome.meter", metronome::settings.signature, 0, static_cast<int>(std::size(metronome::meters)) - 1);
+        apply("metronome.volume", metronome::settings.volume, 0, metronome::max_volume);
 
         apply("keysound.mode", keysound_switch::override_type, 0, 3);
         apply("audio.global_percent", audio_balance::global_percent, 0, audio_balance::global_max_percent);
@@ -207,7 +212,7 @@ namespace iidxtra::settings
         storage = db;
 
         // Load settings from the database
-        auto const values = database::load_settings(storage);
+        auto values = database::load_settings(storage);
         if (values.empty())
         {
             audio_balance::update();
@@ -220,6 +225,24 @@ namespace iidxtra::settings
             play_visuals::update_bga_darkness();
             play_visuals::update_io_key_display();
             return;
+        }
+
+        // migrate the original sound and meter indices without reinterpreting removed presets
+        for (auto& [key, value] : values)
+        {
+            const auto index = std::get_if<std::int64_t>(&value);
+            if (!index)
+                continue;
+            if (key == "metronome.sound")
+            {
+                constexpr const char* legacy[] {"Analog", "Digital", "Clap", "Wood", "Cowbell", "Tambourine"};
+                if (*index >= 0 && *index < std::size(legacy))
+                    value = std::string(legacy[*index]);
+            }
+            else if (key == "metronome.signature")
+            {
+                metronome::settings.signature = *index == 5 ? 4 : (*index >= 0 && *index <= 3 ? static_cast<int>(*index) : 0);
+            }
         }
 
         // Initialize settings from values loaded from the database

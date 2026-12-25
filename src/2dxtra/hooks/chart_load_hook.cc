@@ -6,6 +6,7 @@
 #include "../features/keysound_switch.h"
 #include "../features/regular_speed.h"
 #include "../features/chart_speed.h"
+#include "../features/metronome.h"
 #include "../features/chart_loader.h"
 #include "../features/gauge.h"
 #include "../features/practice.h"
@@ -56,7 +57,10 @@ namespace iidxtra::chart_load_hook
 			chart_speed::mutate(next_player_id, events);
 		}
         if (result)
+        {
             practice::chart(next_player_id, events);
+            metronome::capture_chart(next_player_id, events);
+        }
         gauge::capture_chart(next_player_id, events);
 
 		// A mutator that dropped events has to leave the tail zeroed rather

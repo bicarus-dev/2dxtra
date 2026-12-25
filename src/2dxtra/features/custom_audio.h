@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,8 +18,11 @@ namespace iidxtra::custom_audio
     extern std::string result_file;
 
     auto files(channel kind) -> const std::vector<std::string>&;
+    auto scan_files(const char* directory, std::string& error) -> std::vector<std::string>;
     auto available() -> bool;
     auto status() -> std::string;
+    auto load_click(const std::string& filename, std::string& error) -> std::shared_ptr<void>;
+    auto play_click(void* voice, float gain) -> void;
     auto update() -> void;
     auto reset() -> void;
     auto enter_select() -> void;

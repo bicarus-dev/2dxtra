@@ -193,6 +193,9 @@ struct offsets
     std::uint8_t* CUSTOM_AUDIO_LAYER_GAIN = nullptr;
     std::uint8_t* CUSTOM_AUDIO_LOAD = nullptr;
     std::uint8_t* CUSTOM_AUDIO_NAMES = nullptr;
+    std::uint8_t* AUDIO_QUEUE_FLUSH = nullptr;
+    std::uint8_t* AUDIO_READ_SD9 = nullptr;
+    std::uint8_t* AUDIO_FREE_BUFFER = nullptr;
 };
 
 auto inline resolve_offsets(std::uint8_t* base) -> std::optional<offsets>

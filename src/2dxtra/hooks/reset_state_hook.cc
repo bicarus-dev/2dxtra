@@ -16,6 +16,7 @@
 #include "../features/cn_override.h"
 #include "../features/regular_speed.h"
 #include "../features/chart_speed.h"
+#include "../features/metronome.h"
 #include "../features/scratch_swap.h"
 #include "../features/scratch_flip.h"
 #include "../features/unrandomizer.h"
@@ -51,6 +52,7 @@ namespace iidxtra::reset_state_hook
         cn_override::reset();
         regular_speed::reset();
         chart_speed::reset();
+        metronome::settings = {};
         scratch_swap::reset();
         unrandomizer::reset();
         keysound_switch::reset();
@@ -68,6 +70,7 @@ namespace iidxtra::reset_state_hook
 	{
         key_release::reset();
         song_end_shutter::end_play();
+        metronome::end_play();
 
         timing_histogram::leave_result();
         live_timing::end_play();

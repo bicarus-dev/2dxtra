@@ -466,6 +466,11 @@ namespace bm2dx
 	extern std::uint8_t* base;
 	extern std::optional<offsets> addr;
 
+    inline auto playback_tick() -> int
+    {
+        return *reinterpret_cast<const int*>(addr->HI_SPEED_STATE + 0x5C);
+    }
+
 	// global variables
 	extern CApplicationConfig* config;
 	extern state_t* state;

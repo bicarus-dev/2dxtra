@@ -23,6 +23,7 @@
 #include "../features/practice.h"
 #include "../features/regular_speed.h"
 #include "../features/chart_speed.h"
+#include "../features/metronome.h"
 #include "../features/keysound_switch.h"
 #include "../features/play_visuals.h"
 #include "../features/song_end_shutter.h"
@@ -52,7 +53,7 @@ namespace iidxtra::gui::main_window
         return normalize_rate(modified / 20.0f);
     }
 
-    static auto volume_control(const char* label, const char* id, int& percent, int maximum) -> void
+    auto volume_control(const char* label, const char* id, int& percent, int maximum, int reset) -> bool
     {
         ImGui::PushID(id);
         ImGui::TextUnformatted(label);
@@ -80,15 +81,13 @@ namespace iidxtra::gui::main_window
         ImGui::SameLine();
         if (ImGui::Button("Reset"))
         {
-            percent = 100;
+            percent = reset;
             changed = true;
         }
         if (changed)
-        {
             percent = std::clamp(percent, 0, maximum);
-            audio_balance::update();
-        }
         ImGui::PopID();
+        return changed;
     }
 
     auto render() -> void
@@ -418,17 +417,22 @@ namespace iidxtra::gui::main_window
                 if (ImGui::CollapsingHeader("Live volume", ImGuiTreeNodeFlags_DefaultOpen))
                 {
                     ImGui::BeginDisabled(!audio_balance::available());
-                    volume_control("Global volume", "GlobalVolume", audio_balance::global_percent,
+                    auto changed = volume_control("Global volume", "GlobalVolume", audio_balance::global_percent,
                         audio_balance::global_max_percent);
-                    volume_control("Keysounds", "KeysoundVolume", audio_balance::keysound_percent,
+                    changed |= volume_control("Keysounds", "KeysoundVolume", audio_balance::keysound_percent,
                         audio_balance::max_percent);
-                    volume_control("Background music", "BgmVolume", audio_balance::bgm_percent,
+                    changed |= volume_control("Background music", "BgmVolume", audio_balance::bgm_percent,
                         audio_balance::max_percent);
                     ImGui::EndDisabled();
+                    if (changed)
+                        audio_balance::update();
 
                     if (!audio_balance::available())
                         ImGui::TextWrapped("%s", audio_balance::status());
                 }
+
+                if (ImGui::CollapsingHeader("Metronome", ImGuiTreeNodeFlags_DefaultOpen))
+                    metronome::render_options();
 
                 if (ImGui::CollapsingHeader("Chart sound modifiers", ImGuiTreeNodeFlags_DefaultOpen))
                 {

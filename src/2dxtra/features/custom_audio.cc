@@ -37,6 +37,7 @@ namespace iidxtra::custom_audio
 
     enum class voice_method : std::size_t
     {
+        play = 2,
         stop = 3,
         is_playing = 6,
         set_gain = 7,
@@ -157,42 +158,38 @@ namespace iidxtra::custom_audio
         return {utf8.begin(), utf8.end()};
     }
 
+    auto scan_files(const char* directory, std::string& message) -> std::vector<std::string>
+    {
+        const auto folder = audio_directory / directory;
+        std::vector<std::string> list;
+        std::error_code error;
+        std::filesystem::directory_iterator it(folder, error), end;
+        for (; !error && it != end; it.increment(error))
+        {
+            const bool regular = it->is_regular_file(error);
+            if (error)
+                break;
+            if (regular && _wcsicmp(it->path().extension().c_str(), L".sd9") == 0)
+                list.push_back(path_text(it->path().filename()));
+        }
+
+        if (error || list.empty())
+        {
+            if (!message.empty())
+                message += "\n";
+            message += error ? "Cannot scan " + path_text(folder) + ": " + error.message() :
+                "No *.sd9 files found in " + path_text(folder);
+            return {};
+        }
+        std::sort(list.begin(), list.end());
+        return list;
+    }
+
     static auto scan() -> void
     {
         scan_error.clear();
         for (std::size_t i = 0; i < channels.size(); ++i)
-        {
-            auto& list = channels[i].files;
-            list.clear();
-            const auto folder = audio_directory / audio_directories[i];
-            std::error_code error;
-            std::filesystem::directory_iterator it(folder, error), end;
-            for (; !error && it != end; it.increment(error))
-            {
-                const bool regular = it->is_regular_file(error);
-                if (error)
-                    break;
-                if (!regular)
-                    continue;
-                const auto name = path_text(it->path().filename());
-                auto lower = name;
-                std::transform(lower.begin(), lower.end(), lower.begin(),
-                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                if (!lower.ends_with(".sd9"))
-                    continue;
-                list.push_back(name);
-            }
-
-            if (error || list.empty())
-            {
-                list.clear();
-                if (!scan_error.empty())
-                    scan_error += "\n";
-                scan_error += error ? "Cannot scan " + path_text(folder) + ": " + error.message() :
-                    "No *.sd9 files found in " + path_text(folder);
-            }
-            std::sort(list.begin(), list.end());
-        }
+            channels[i].files = scan_files(audio_directories[i], scan_error);
         if (!scan_error.empty())
             log::print("[Custom Audio] {}", scan_error);
     }
@@ -337,6 +334,80 @@ namespace iidxtra::custom_audio
             header[0], header[1], header[2], header[3]);
     }
 
+    static auto mount_audio(const std::string& path) -> std::string
+    {
+        if (mounted || !path.starts_with(audio_mount))
+            return {};
+
+        // extended local paths avoid the launcher's D:/E:/F: arcade-drive remapping
+        auto source = audio_directory.wstring();
+        if (!source.starts_with(L"\\\\?\\"))
+            source = L"\\\\?\\" + source;
+        const auto mount_source = path_text(std::filesystem::path(source));
+        const auto result = fs_mount(audio_mount, mount_source.c_str(), "fs", nullptr);
+        if (result < 0)
+            return fmt::format("Cannot map {} to {} (AVS code {:#010x}).",
+                path_text(audio_directory), audio_mount, static_cast<std::uint32_t>(result));
+        mounted = true;
+        return {};
+    }
+
+    auto load_click(const std::string& filename, std::string& error) -> std::shared_ptr<void>
+    {
+        const std::lock_guard lock(mutex);
+        const auto& a = *bm2dx::addr;
+        if (!available() || !a.AUDIO_READ_SD9 || !a.AUDIO_FREE_BUFFER)
+        {
+            error = "Metronome audio is unavailable on this build.";
+            return {};
+        }
+
+        std::error_code ec;
+        const auto file = audio_directory / "metronome" / std::filesystem::u8path(filename);
+        if (!std::filesystem::is_regular_file(file, ec))
+        {
+            error = "Cannot open " + path_text(file);
+            return {};
+        }
+        const auto path = std::string(audio_mount) + "/metronome/" + filename;
+        error = mount_audio(path);
+        if (!error.empty())
+            return {};
+
+        // read a standalone voice without replacing a system sound or a keysound
+        using voice = std::shared_ptr<void>;
+        struct native_voices { voice* begin; voice* end; voice* capacity; };
+        native_voices voices {};
+        using read_fn = native_voices* (*)(native_voices*, const char*, int);
+        reinterpret_cast<read_fn>(a.AUDIO_READ_SD9)(&voices, path.c_str(), 0);
+        voice click;
+        if (voices.begin && voices.end == voices.begin + 1)
+            click = std::move(*voices.begin);
+
+        // release the MSVC vector storage through the game's own allocator
+        if (voices.begin)
+        {
+            std::destroy(voices.begin, voices.end);
+            auto bytes = (voices.capacity - voices.begin) * sizeof(voice);
+            void* buffer = voices.begin;
+            if (bytes >= 4096)
+            {
+                buffer = reinterpret_cast<void**>(buffer)[-1];
+                bytes += 39;
+            }
+            reinterpret_cast<void (*)(void*, std::size_t)>(a.AUDIO_FREE_BUFFER)(buffer, bytes);
+        }
+        if (!click)
+            error = "Expected one SD9 voice in " + filename;
+        return click;
+    }
+
+    auto play_click(void* voice, float gain) -> void
+    {
+        voice_call<void>(voice, voice_method::set_gain, gain);
+        voice_call<void>(voice, voice_method::play, false);
+    }
+
     static auto reload(unsigned sample, const std::string& path, channel kind) -> bool
     {
         const auto current = slot(sample);
@@ -345,21 +416,10 @@ namespace iidxtra::custom_audio
             fail(kind, fmt::format("Native sound cache slot {} is unavailable while loading {}", sample, path));
             return false;
         }
-        if (path.starts_with(audio_mount) && !mounted)
+        if (const auto error = mount_audio(path); !error.empty())
         {
-            // Extended local paths avoid the launcher's D:/E:/F: arcade-drive remapping.
-            auto source = audio_directory.wstring();
-            if (!source.starts_with(L"\\\\?\\"))
-                source = L"\\\\?\\" + source;
-            const auto mount_source = path_text(std::filesystem::path(source));
-            const auto result = fs_mount(audio_mount, mount_source.c_str(), "fs", nullptr);
-            if (result < 0)
-            {
-                fail(kind, fmt::format("Cannot map {} to {} (AVS code {:#010x}).",
-                    path_text(audio_directory), audio_mount, static_cast<std::uint32_t>(result)));
-                return false;
-            }
-            mounted = true;
+            fail(kind, error);
+            return false;
         }
         const auto had_voice = current->voice != nullptr;
         const auto gain = had_voice ? voice_call<float>(current->voice, voice_method::get_gain) : 1.0f;

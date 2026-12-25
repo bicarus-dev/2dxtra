@@ -178,4 +178,7 @@ versions.push_back({
     .CUSTOM_AUDIO_LAYER_GAIN  = base + 0x095a8b0,
     .CUSTOM_AUDIO_LOAD        = base + 0x0a7f170,
     .CUSTOM_AUDIO_NAMES       = base + 0x0da4240,
+    .AUDIO_QUEUE_FLUSH        = base + 0x08116d0,
+    .AUDIO_READ_SD9           = base + 0x0a839c0,
+    .AUDIO_FREE_BUFFER        = base + 0x0b01cc4,
 });

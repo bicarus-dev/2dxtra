@@ -4,6 +4,7 @@
 #include "../features/cn_override.h"
 #include "../features/timing_histogram.h"
 #include "../features/live_timing.h"
+#include "../features/metronome.h"
 #include "../features/song_end_shutter.h"
 #include "play_field_load_hook.h"
 
@@ -22,6 +23,7 @@ namespace iidxtra::play_field_load_hook
         // A new play field also starts a new attempt after a quick retry.
         timing_histogram::begin_record(bm2dx::state->play_style != 0);
         live_timing::begin_play(bm2dx::state->play_style != 0);
+        metronome::begin_play();
 
 		// Set the initial CN states.
         if (bm2dx::state->p1_active || bm2dx::state->play_style == 1) cn_override::set_initial_states(0);

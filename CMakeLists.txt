@@ -81,6 +81,7 @@ set(SOURCE_FILES
     src/2dxtra/features/keysound_switch.cc
     src/2dxtra/features/audio_balance.cc
     src/2dxtra/features/custom_audio.cc
+    src/2dxtra/features/metronome.cc
     src/2dxtra/features/result_backgrounds.cc
     src/2dxtra/features/gauge.cc
     src/2dxtra/features/gauge_rules.cc

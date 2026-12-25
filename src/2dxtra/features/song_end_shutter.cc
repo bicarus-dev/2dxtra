@@ -24,7 +24,6 @@ namespace iidxtra::song_end_shutter
         constexpr unsigned native_cover_layer = 108;
         constexpr unsigned shutter_layer = 106; // In front of covers (108) and their readouts (107).
         constexpr std::size_t cover_controllers_offset = 0xFE0;
-        constexpr std::size_t playback_tick_offset = 0x5C;
 
         struct cover_control
         {
@@ -89,7 +88,7 @@ namespace iidxtra::song_end_shutter
         auto ready_to_descend(clock::time_point now) -> bool
         {
             const auto& a = *bm2dx::addr;
-            const auto tick = *reinterpret_cast<const int*>(a.HI_SPEED_STATE + playback_tick_offset);
+            const auto tick = bm2dx::playback_tick();
             const auto tick_ms = reinterpret_cast<float(*)()>(a.GAUGE_TICK_MS)();
             if (!std::isfinite(tick_ms) || tick_ms <= 0)
             {

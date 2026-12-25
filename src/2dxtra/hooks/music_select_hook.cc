@@ -5,6 +5,7 @@
 #include "../score_set.h"
 #include "../features/timing_histogram.h"
 #include "../features/live_timing.h"
+#include "../features/metronome.h"
 #include "../features/custom_audio.h"
 #include "../features/gauge.h"
 #include "../features/practice.h"
@@ -21,6 +22,7 @@ namespace iidxtra::music_select_hook
         practice::end_session();
         gauge::enter_select();
         live_timing::end_play();
+        metronome::end_play();
         song_end_shutter::end_play();
 		// Refresh the chart sets from the database.
 		chart_set::load_sets();

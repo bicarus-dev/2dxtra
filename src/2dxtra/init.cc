@@ -37,6 +37,7 @@
 #include "features/autoretry.h"
 #include "features/practice.h"
 #include "features/chart_speed.h"
+#include "features/metronome.h"
 #include "features/play_visuals.h"
 #include "features/color_filter.h"
 #include "features/scratch_flip.h"
@@ -91,6 +92,7 @@ namespace iidxtra
 		scratch_flip::install_hook();
         audio_balance::install_hook();
         custom_audio::install_hook();
+        metronome::install_hook();
         result_backgrounds::install_hook();
         gauge::install_hook();
         practice::install();
@@ -124,6 +126,7 @@ namespace iidxtra
 
 		// Free stock score storage.
         audio_balance::shutdown();
+        metronome::shutdown();
         custom_audio::shutdown();
         practice::shutdown();
         gauge::shutdown();
