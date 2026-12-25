@@ -88,7 +88,13 @@ namespace iidxtra::metronome
         {
             // don't stall the game's keysound queue for the overlay
             const std::unique_lock lock(mutex, std::try_to_lock);
-            if (!lock || !in_play || !voices.accent || !bm2dx::play_session->in_gameplay || !bm2dx::play_session->ready)
+            // like live timing, use the play-field lifecycle: in_gameplay can be false in DP
+            if (!lock || !in_play || !voices.accent)
+                return;
+
+            // wait for the song clock to start rather than the READY animation
+            const auto tick = bm2dx::playback_tick();
+            if (tick <= 0)
                 return;
 
             if (grid.empty())
@@ -108,7 +114,7 @@ namespace iidxtra::metronome
                 log::print("[Metronome] {}", error);
                 return;
             }
-            const double now = bm2dx::playback_tick() * static_cast<double>(tick_ms);
+            const double now = tick * static_cast<double>(tick_ms);
 
             if (const auto beat = position.advance(grid, now))
                 voices.play(beat->downbeat);
